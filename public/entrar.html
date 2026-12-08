@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#140c08">
+<title>Entrar · StronksFi</title>
+<link rel="icon" href="/icon.svg">
+<style>
+:root{--ink:#fff;--muted:rgba(255,255,255,.68);--edge:rgba(255,255,255,.2);--warm:#ffb347;--hot:#ff5a36;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);
+  background:radial-gradient(70% 50% at 50% 20%,#b5621f,transparent 75%),radial-gradient(60% 45% at 90% 95%,#6d1414,transparent 70%),#140c08;
+  display:grid;place-items:center;padding:24px}
+.box{width:100%;max-width:400px;display:flex;flex-direction:column;gap:22px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo img{width:48px;height:48px;filter:drop-shadow(0 6px 14px rgba(255,90,54,.45))}
+.word{font-size:30px;font-weight:800;letter-spacing:-.03em}
+.word b{font-weight:300;font-style:italic;background:linear-gradient(90deg,var(--warm),var(--hot));-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{background:rgba(255,255,255,.09);border:1px solid var(--edge);border-radius:24px;padding:24px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:22px}
+p{margin:0;color:var(--muted);font-size:15px}
+label{font-size:14px;font-weight:600}
+input{width:100%;min-height:50px;border-radius:14px;border:1px solid var(--edge);background:rgba(0,0,0,.35);color:#fff;font:inherit;font-size:17px;padding:0 16px}
+input:focus{outline:2px solid var(--warm);outline-offset:2px}
+#code{font-size:26px;letter-spacing:10px;text-align:center}
+button{min-height:50px;border:0;border-radius:999px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;background:linear-gradient(90deg,var(--warm),var(--hot));color:#1a0f0a}
+button[disabled]{opacity:.6;cursor:default}
+.link{background:none;color:var(--muted);min-height:44px;font-weight:500;text-decoration:underline}
+.err{color:#ffb3a3;font-size:14px;min-height:1em}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="box">
+  <div class="logo"><img src="/icon.svg" alt=""><span class="word">Stronks<b>Fi</b></span></div>
+
+  <form class="card" id="f1">
+    <h1>Entrar no player</h1>
+    <p>Digite o e-mail que você usou na compra. Vamos mandar um código de acesso para ele.</p>
+    <label for="email">E-mail da compra</label>
+    <input id="email" type="email" autocomplete="email" inputmode="email" required>
+    <div id="phoneBox" hidden>
+      <label for="phone">4 últimos números do celular da compra</label>
+      <input id="phone" inputmode="numeric" maxlength="4" autocomplete="off" style="margin-top:6px">
+    </div>
+    <span class="err" id="e1" role="alert"></span>
+    <button id="b1">Receber código</button>
+  </form>
+
+  <form class="card" id="f2" hidden>
+    <h1>Digite o código</h1>
+    <p id="sentTo"></p>
+    <label for="code">Código de 6 números</label>
+    <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+    <span class="err" id="e2" role="alert"></span>
+    <button id="b2">Entrar</button>
+    <button type="button" class="link" id="back">Usar outro e-mail ou pedir novo código</button>
+  </form>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+fetch('/api/me').then(r=>{if(r.ok)location.replace('/player')}).catch(()=>{});
+async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  let j={};try{j=await r.json()}catch(e){}return {ok:r.ok,...j}}
+$('f1').onsubmit=async e=>{
+  e.preventDefault();$('e1').textContent='';$('b1').disabled=true;$('b1').textContent='Enviando…';
+  const email=$('email').value.trim(),phone4=$('phone').value.trim();
+  const r=await post('/api/auth/request',{email,phone4});
+  $('b1').disabled=false;$('b1').textContent='Receber código';
+  if(r.needPhone){$('phoneBox').hidden=false;$('e1').textContent=r.error||'';$('phone').focus();return}
+  if(!r.ok){$('e1').textContent=r.error||'Algo deu errado. Tente de novo.';return}
+  $('sentTo').textContent=`Enviamos para ${email}. Confira também a caixa de spam.`;
+  $('f1').hidden=true;$('f2').hidden=false;$('code').focus();
+};
+$('f2').onsubmit=async e=>{
+  e.preventDefault();$('e2').textContent='';$('b2').disabled=true;
+  const r=await post('/api/auth/verify',{email:$('email').value.trim(),code:$('code').value});
+  $('b2').disabled=false;
+  if(!r.ok){$('e2').textContent=r.error||'Código inválido.';return}
+  location.replace('/player');
+};
+$('code').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'');if(e.target.value.length===6)$('f2').requestSubmit()});
+$('back').onclick=()=>{$('f2').hidden=true;$('f1').hidden=false;$('code').value='';$('email').focus()};
+</script>
+</body>
+</html>

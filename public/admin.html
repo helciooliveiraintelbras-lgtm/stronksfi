@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin · StronksFi</title>
+<link rel="icon" href="/icon.svg">
+<style>
+:root{--ink:#fff;--muted:rgba(255,255,255,.66);--edge:rgba(255,255,255,.16);--warm:#ffb347;--hot:#ff5a36;--bg:#140c08;--card:#21150f;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:980px;margin:0 auto;padding:20px 16px 60px;display:flex;flex-direction:column;gap:18px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:22px;display:flex;align-items:center;gap:10px}
+header img{width:34px;height:34px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--edge);background:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.tab[aria-selected=true]{background:linear-gradient(90deg,var(--warm),var(--hot));color:#1a0f0a;border:0}
+section{background:var(--card);border:1px solid var(--edge);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+h2{margin:0;font-size:18px}
+p.m{margin:0;color:var(--muted);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,textarea,select{min-height:44px;border-radius:12px;border:1px solid var(--edge);background:rgba(0,0,0,.35);color:#fff;font:inherit;padding:0 12px}
+textarea{min-height:110px;padding:10px 12px;width:100%}
+input[type=file]{padding:8px}
+.grow{flex:1 1 220px}
+button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--edge);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+button.pri{background:linear-gradient(90deg,var(--warm),var(--hot));color:#1a0f0a;border:0}
+button.danger{color:#ffb3a3}
+button[disabled]{opacity:.5;cursor:default}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{background:rgba(255,255,255,.05);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:26px}
+.stat span{color:var(--muted);font-size:13px}
+.table{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--edge);vertical-align:middle}
+th{color:var(--muted);font-weight:600;font-size:13px}
+td .row{flex-wrap:nowrap}
+td button{min-height:36px;padding:0 12px;font-size:13px}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.active{background:#1f4d2b;color:#a6f0b8}.blocked{background:#5a1a14;color:#ffb3a3}.revoked{background:#4d3a12;color:#ffd99a}
+.thumb{width:40px;height:40px;border-radius:8px;background:#3a2418 center/cover}
+.msg{font-size:14px;color:var(--warm);min-height:1em}
+.login{max-width:380px;margin:12vh auto 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <form class="login" id="loginForm" hidden>
+    <section>
+      <h2>Painel do StronksFi</h2>
+      <label for="pw">Senha do admin</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+      <span class="msg" id="loginMsg" role="alert"></span>
+      <button class="pri">Entrar</button>
+    </section>
+  </form>
+
+  <div id="panel" hidden style="display:flex;flex-direction:column;gap:18px">
+    <header>
+      <h1><img src="/icon.svg" alt="">Painel StronksFi</h1>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" aria-selected="true" data-tab="buyers">Compradores</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="songs">Músicas</button>
+        <button class="tab" id="out">Sair</button>
+      </div>
+    </header>
+
+    <div id="tab-buyers" style="display:flex;flex-direction:column;gap:18px">
+      <div class="stats" id="stats"></div>
+      <section>
+        <h2>Liberar ou bloquear um e-mail</h2>
+        <p class="m">Compras aprovadas no Kirvano entram sozinhas. Compradores antigos entram confirmando o final do celular. Use isto só para casos especiais.</p>
+        <form class="row" id="addForm">
+          <input class="grow" id="addEmail" type="email" placeholder="email@exemplo.com" required>
+          <button class="pri">Liberar acesso</button>
+        </form>
+        <span class="msg" id="addMsg" role="status"></span>
+      </section>
+      <section>
+        <div class="row"><h2 style="flex:1">Compradores</h2><input id="q" placeholder="Buscar e-mail" aria-label="Buscar e-mail"></div>
+        <div class="table"><table><thead><tr><th>E-mail</th><th>Situação</th><th>Origem</th><th>Último acesso</th><th></th></tr></thead><tbody id="buyers"></tbody></table></div>
+      </section>
+      <section>
+        <h2>Últimos avisos do Kirvano</h2>
+        <div class="table"><table><thead><tr><th>Quando</th><th>Evento</th><th>E-mail</th><th>Resultado</th></tr></thead><tbody id="events"></tbody></table></div>
+      </section>
+      <section>
+        <h2>Importar lista (opcional)</h2>
+        <p class="m">Cole o CSV exportado do Kirvano ou uma lista de e-mails. Vendas não pagas são ignoradas.</p>
+        <textarea id="csv" aria-label="Lista para importar"></textarea>
+        <div class="row"><input type="file" id="csvFile" accept=".csv,.txt" aria-label="Arquivo CSV"><button id="importBtn">Importar</button></div>
+        <span class="msg" id="importMsg" role="status"></span>
+      </section>
+    </div>
+
+    <div id="tab-songs" hidden style="display:flex;flex-direction:column;gap:18px">
+      <section>
+        <h2>Adicionar músicas</h2>
+        <p class="m">Escolha um ou vários arquivos de áudio. Título, artista e capa são lidos do próprio arquivo, quando existem.</p>
+        <div class="row"><input type="file" id="songFiles" multiple accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" aria-label="Arquivos de música"><button class="pri" id="uploadBtn">Enviar</button></div>
+        <span class="msg" id="upMsg" role="status"></span>
+      </section>
+      <section>
+        <h2 id="songsTitle">Músicas</h2>
+        <div class="table"><table><thead><tr><th></th><th>Título</th><th>Artista</th><th></th></tr></thead><tbody id="songs"></tbody></table></div>
+      </section>
+    </div>
+  </div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const when=d=>d?new Date(d).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'—';
+async function api(url,opt={}){const r=await fetch(url,{...opt,headers:{'Content-Type':'application/json',...(opt.headers||{})}});
+  if(r.status===401&&url!=='/api/admin/login'){showLogin();throw new Error('login')}let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||'Erro');return j}
+function showLogin(){$('panel').hidden=true;$('loginForm').hidden=false}
+async function start(){const j=await api('/api/admin/login');if(!j.admin)return showLogin();$('loginForm').hidden=true;$('panel').hidden=false;loadBuyers();loadSongs()}
+$('loginForm').onsubmit=async e=>{e.preventDefault();$('loginMsg').textContent='';
+  try{await api('/api/admin/login',{method:'POST',body:JSON.stringify({password:$('pw').value})});$('pw').value='';start()}catch(err){$('loginMsg').textContent=err.message}};
+$('out').onclick=async()=>{await fetch('/api/admin/login',{method:'DELETE'});showLogin()};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));
+  $('tab-buyers').hidden=b.dataset.tab!=='buyers';$('tab-songs').hidden=b.dataset.tab!=='songs'});
+
+/* ---------- compradores ---------- */
+let buyers=[];
+const ST={active:'Ativo',blocked:'Bloqueado',revoked:'Reembolso/chargeback'};
+const SRC={kirvano:'Kirvano',legacy:'Compra antiga',manual:'Manual',import:'Importado'};
+async function loadBuyers(){const j=await api('/api/admin/buyers');buyers=j.buyers;renderBuyers();
+  $('events').innerHTML=j.events.length?j.events.map(e=>`<tr><td>${when(e.created_at)}</td><td>${esc(e.event)}</td><td>${esc(e.email)}</td><td>${esc(e.result)}</td></tr>`).join(''):'<tr><td colspan="4" class="m">Nenhum aviso ainda.</td></tr>';}
+function renderBuyers(){
+  const n=s=>buyers.filter(b=>b.status===s).length;
+  $('stats').innerHTML=[[buyers.length,'compradores'],[n('active'),'ativos'],[n('blocked')+n('revoked'),'bloqueados'],[buyers.filter(b=>b.last_login).length,'já entraram']]
+    .map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+  const q=$('q').value.trim().toLowerCase();
+  const list=buyers.filter(b=>!q||b.email.includes(q));
+  $('buyers').innerHTML=list.length?list.map(b=>`<tr><td>${esc(b.email)}</td><td><span class="badge ${esc(b.status)}">${ST[b.status]||esc(b.status)}</span></td>
+    <td>${SRC[b.source]||esc(b.source)}</td><td>${when(b.last_login)}</td><td><div class="row">
+    ${b.status==='active'?`<button data-act="block" data-e="${esc(b.email)}">Bloquear</button>`:`<button data-act="unblock" data-e="${esc(b.email)}">Liberar</button>`}
+    <button class="danger" data-act="delete" data-e="${esc(b.email)}">Excluir</button></div></td></tr>`).join(''):'<tr><td colspan="5" class="m">Nenhum comprador.</td></tr>';
+}
+$('q').oninput=renderBuyers;
+$('buyers').onclick=async e=>{const b=e.target.closest('[data-act]');if(!b)return;
+  const act=b.dataset.act,email=b.dataset.e;
+  if(act==='delete'&&!confirm(`Excluir ${email} da lista? A pessoa perde o acesso.`))return;
+  if(act==='block'&&!confirm(`Bloquear ${email}? A pessoa perde o acesso na hora.`))return;
+  b.disabled=true;try{await api('/api/admin/buyers',{method:'POST',body:JSON.stringify({email,action:act})});await loadBuyers()}catch(err){alert(err.message);b.disabled=false}};
+$('addForm').onsubmit=async e=>{e.preventDefault();$('addMsg').textContent='';
+  try{await api('/api/admin/buyers',{method:'POST',body:JSON.stringify({email:$('addEmail').value,action:'add'})});$('addMsg').textContent='Acesso liberado.';$('addEmail').value='';loadBuyers()}catch(err){$('addMsg').textContent=err.message}};
+$('csvFile').onchange=async e=>{const f=e.target.files[0];if(f)$('csv').value=await f.text()};
+$('importBtn').onclick=async()=>{$('importMsg').textContent='Importando…';
+  try{const r=await api('/api/admin/import',{method:'POST',body:JSON.stringify({text:$('csv').value})});
+    $('importMsg').textContent=`${r.added} novos, ${r.already} já estavam na lista, ${r.skipped} linhas de vendas não pagas ignoradas.`;$('csv').value='';loadBuyers()}catch(err){$('importMsg').textContent=err.message}};
+
+/* ---------- músicas ---------- */
+let songs=[];
+async function loadSongs(){const j=await api('/api/admin/tracks');songs=j.tracks;renderSongs()}
+function renderSongs(){
+  $('songsTitle').textContent=`Músicas (${songs.length})`;
+  $('songs').innerHTML=songs.length?songs.map((t,i)=>`<tr><td><div class="thumb" style="${t.cover_key?`background-image:url('/api/media/${encodeURIComponent(t.id)}?k=cover')`:''}"></div></td>
+    <td>${esc(t.title)}</td><td>${esc(t.artist)}</td><td><div class="row">
+    <button data-mv="${i}" data-d="-1" ${i===0?'disabled':''} aria-label="Subir">↑</button>
+    <button data-mv="${i}" data-d="1" ${i===songs.length-1?'disabled':''} aria-label="Descer">↓</button>
+    <button data-ed="${i}">Renomear</button>
+    <button class="danger" data-del="${i}">Excluir</button></div></td></tr>`).join(''):'<tr><td colspan="4" class="m">Nenhuma música ainda.</td></tr>';
+}
+$('songs').onclick=async e=>{
+  const mv=e.target.closest('[data-mv]'),del=e.target.closest('[data-del]'),ed=e.target.closest('[data-ed]');
+  try{
+    if(mv){const i=+mv.dataset.mv,j=i+(+mv.dataset.d);[songs[i],songs[j]]=[songs[j],songs[i]];renderSongs();
+      await api('/api/admin/tracks',{method:'PATCH',body:JSON.stringify({order:songs.map(s=>s.id)})})}
+    if(ed){const t=songs[+ed.dataset.ed];const title=prompt('Título',t.title);if(title===null)return;const artist=prompt('Artista',t.artist);if(artist===null)return;
+      await api('/api/admin/tracks',{method:'PATCH',body:JSON.stringify({id:t.id,title,artist})});t.title=title;t.artist=artist;renderSongs()}
+    if(del){const t=songs[+del.dataset.del];if(!confirm(`Excluir "${t.title}"?`))return;
+      await api('/api/admin/tracks?id='+encodeURIComponent(t.id),{method:'DELETE'});await loadSongs()}
+  }catch(err){alert(err.message)}
+};
+function dataUrlToBlob(u){const i=u.indexOf(','),mime=(/^data:([^;,]+)/.exec(u)||[,'image/jpeg'])[1];const s=atob(u.slice(i+1));const a=new Uint8Array(s.length);for(let k=0;k<s.length;k++)a[k]=s.charCodeAt(k);return new Blob([a],{type:mime})}
+async function putFile(kind,blob,type){
+  const {key,url}=await api('/api/admin/upload',{method:'POST',body:JSON.stringify({kind,contentType:type})});
+  const r=await fetch(url,{method:'PUT',headers:{'Content-Type':type},body:blob});
+  if(!r.ok)throw new Error('Falha ao enviar o arquivo ao armazenamento (confira o CORS do R2).');return key}
+const AUDIO={mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',ogg:'audio/ogg',aac:'audio/aac',flac:'audio/flac'};
+$('uploadBtn').onclick=async()=>{
+  const files=[...$('songFiles').files];if(!files.length){$('upMsg').textContent='Escolha os arquivos primeiro.';return}
+  $('uploadBtn').disabled=true;let ok=0,fail=[];
+  for(const [i,f] of files.entries()){
+    $('upMsg').textContent=`Enviando ${i+1} de ${files.length}: ${f.name}`;
+    try{
+      const ext=(f.name.split('.').pop()||'').toLowerCase();const type=AUDIO[ext]||f.type||'audio/mpeg';
+      const base=f.name.replace(/\.[^.]+$/,'').replace(/_+/g,' ').trim();let title=base,artist='';
+      const m=base.split(/\s+-\s+/);if(m.length>=2){artist=m[0];title=m.slice(1).join(' - ')}
+      let tag={};try{tag=await parseID3(f)}catch(e){}
+      const songKey=await putFile('song',f,type);
+      let coverKey='';if(tag.cover){const b=dataUrlToBlob(tag.cover);if(['image/jpeg','image/png','image/webp'].includes(b.type))coverKey=await putFile('cover',b,b.type)}
+      await api('/api/admin/tracks',{method:'POST',body:JSON.stringify({title:tag.title||title,artist:tag.artist||artist,songKey,coverKey})});ok++;
+    }catch(err){if(err.message==='login')return;fail.push(f.name)}
+  }
+  $('uploadBtn').disabled=false;$('songFiles').value='';
+  $('upMsg').textContent=`${ok} ${ok===1?'música enviada':'músicas enviadas'}.`+(fail.length?` Falharam: ${fail.join(', ')}`:'');loadSongs();
+};
+
+/* Leitor de etiquetas ID3 (título, artista e capa) */
+function dec(b,enc){
+  try{
+    let s;
+    if(enc===1){const be=b[0]===0xFE&&b[1]===0xFF;s=new TextDecoder(be?'utf-16be':'utf-16le').decode((b[0]===0xFE||b[0]===0xFF)?b.subarray(2):b)}
+    else if(enc===2)s=new TextDecoder('utf-16be').decode(b);
+    else if(enc===3)s=new TextDecoder('utf-8').decode(b);
+    else s=new TextDecoder('latin1').decode(b);
+    return s.split('\0')[0].trim();
+  }catch(e){return ''}
+}
+function term(b,start,enc){
+  if(enc===1||enc===2){for(let i=start;i+1<b.length;i+=2)if(b[i]===0&&b[i+1]===0)return i+2}
+  else{for(let i=start;i<b.length;i++)if(b[i]===0)return i+1}
+  return b.length;
+}
+function b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
+const ss=(b,i)=>(b[i]&127)<<21|(b[i+1]&127)<<14|(b[i+2]&127)<<7|(b[i+3]&127);
+const be32=(b,i)=>((b[i]<<24)>>>0)+(b[i+1]<<16)+(b[i+2]<<8)+b[i+3];
+async function parseID3(file){
+  const out={};
+  const h=new Uint8Array(await file.slice(0,10).arrayBuffer());
+  if(!(h[0]===0x49&&h[1]===0x44&&h[2]===0x33))return out;
+  const ver=h[3],unsync=!!(h[5]&0x80),size=ss(h,6);
+  const b=new Uint8Array(await file.slice(10,10+size).arrayBuffer());
+  let p=0;
+  if(h[5]&0x40&&ver>2)p=ver===4?ss(b,0):be32(b,0)+4;
+  const hl=ver===2?6:10;
+  while(p+hl<=b.length){
+    const id=String.fromCharCode(...b.subarray(p,p+(ver===2?3:4)));
+    if(!/^[A-Z0-9]{3,4}$/.test(id))break;
+    let len=ver===2?(b[p+3]<<16|b[p+4]<<8|b[p+5]):ver===4?ss(b,p+4):be32(b,p+4);
+    let d=b.subarray(p+hl,p+hl+len);
+    const f2=ver===2?0:b[p+9];
+    p+=hl+len;
+    if(!len)continue;
+    if(ver===4&&(f2&0x01))d=d.subarray(4);
+    if(f2&0x0C)continue; // comprimido/criptografado
+    const enc=d[0];
+    if(id==='TIT2'||id==='TT2')out.title=dec(d.subarray(1),enc);
+    else if(id==='TPE1'||id==='TP1')out.artist=dec(d.subarray(1),enc);
+    else if((id==='APIC'||id==='PIC')&&!out.cover&&!unsync&&!(f2&0x02)){
+      let i,mime;
+      if(ver===2){mime=dec(d.subarray(1,4),0).toLowerCase()==='png'?'image/png':'image/jpeg';i=4}
+      else{const e=term(d,1,0);mime=dec(d.subarray(1,e),0)||'image/jpeg';i=e;if(!mime.includes('/'))mime='image/'+mime}
+      i=term(d,i+1,enc);
+      const img=d.subarray(i);
+      if(img.length>64)out.cover=`data:${mime};base64,`+b64(img);
+    }
+  }
+  return out;
+}
+start().catch(()=>showLogin());
+</script>
+</body>
+</html>
