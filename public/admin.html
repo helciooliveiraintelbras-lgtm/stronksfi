@@ -100,6 +100,11 @@ td button{min-height:36px;padding:0 12px;font-size:13px}
         <div class="table"><table><thead><tr><th>Quando</th><th>Evento</th><th>E-mail</th><th>Resultado</th></tr></thead><tbody id="events"></tbody></table></div>
       </section>
       <section>
+        <h2>Avisar compradores</h2>
+        <p class="m">Manda um e-mail para cada comprador antigo (de antes do site novo) com o link novo (stronksfi.com.br/entrar), como entrar e como criar o atalho na tela inicial. Cada pessoa recebe uma vez só.</p>
+        <div class="row"><button class="pri" id="notifyBtn">Enviar aviso</button><span class="msg" id="notifyMsg" role="status"></span></div>
+      </section>
+      <section>
         <h2>Importar lista (opcional)</h2>
         <p class="m">Cole o CSV exportado do Kirvano ou uma lista de e-mails. Vendas não pagas são ignoradas.</p>
         <textarea id="csv" aria-label="Lista para importar"></textarea>
@@ -149,7 +154,7 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
 let buyers=[];
 const ST={active:'Ativo',blocked:'Bloqueado',revoked:'Reembolso/chargeback'};
 const SRC={kirvano:'Kirvano',legacy:'Compra antiga',manual:'Manual',import:'Importado'};
-async function loadBuyers(){const j=await api('/api/admin/buyers');buyers=j.buyers;renderBuyers();
+async function loadBuyers(){loadNotify();const j=await api('/api/admin/buyers');buyers=j.buyers;renderBuyers();
   $('events').innerHTML=j.events.length?j.events.map(e=>`<tr><td>${when(e.created_at)}</td><td>${esc(e.event)}</td><td>${esc(e.email)}</td><td>${esc(e.result)}</td></tr>`).join(''):'<tr><td colspan="4" class="m">Nenhum aviso ainda.</td></tr>';}
 function renderBuyers(){
   const n=s=>buyers.filter(b=>b.status===s).length;
@@ -171,9 +176,12 @@ $('buyers').onclick=async e=>{const b=e.target.closest('[data-act]');if(!b)retur
 $('addForm').onsubmit=async e=>{e.preventDefault();$('addMsg').textContent='';
   try{await api('/api/admin/buyers',{method:'POST',body:JSON.stringify({email:$('addEmail').value,action:'add'})});$('addMsg').textContent='Acesso liberado.';$('addEmail').value='';loadBuyers()}catch(err){$('addMsg').textContent=err.message}};
 $('csvFile').onchange=async e=>{const f=e.target.files[0];if(f)$('csv').value=await f.text()};
+async function loadNotify(){try{const r=await api('/api/admin/notify');$('notifyMsg').textContent=r.pending?`${r.pending} ainda não receberam · ${r.sent} já receberam`:`Todos os ${r.sent} compradores ativos já receberam.`;$('notifyBtn').disabled=!r.pending}catch(e){}}
+$('notifyBtn').onclick=async()=>{if(!confirm('Enviar o e-mail de aviso para os compradores que ainda não receberam?'))return;$('notifyBtn').disabled=true;$('notifyMsg').textContent='Enviando…';
+  try{const r=await api('/api/admin/notify',{method:'POST'});$('notifyMsg').textContent=`Enviado para ${r.sent} comprador(es).`;setTimeout(loadNotify,1500)}catch(err){$('notifyMsg').textContent=err.message;$('notifyBtn').disabled=false}};
 $('importBtn').onclick=async()=>{$('importMsg').textContent='Importando…';
   try{const r=await api('/api/admin/import',{method:'POST',body:JSON.stringify({text:$('csv').value})});
-    $('importMsg').textContent=`${r.added} novos, ${r.already} já estavam na lista, ${r.skipped} linhas de vendas não pagas ignoradas.`;$('csv').value='';loadBuyers()}catch(err){$('importMsg').textContent=err.message}};
+    $('importMsg').textContent=`${r.added} novos, ${r.already} já estavam na lista, ${r.skipped} linhas de vendas não pagas ignoradas.`;$('csv').value='';loadBuyers();loadNotify()}catch(err){$('importMsg').textContent=err.message}};
 
 /* ---------- músicas ---------- */
 let songs=[];const sel=new Set();let playing=null;const au=()=>$('prevAudio');

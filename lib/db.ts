@@ -28,6 +28,7 @@ export function ensureSchema(): Promise<void> {
         created_at timestamptz NOT NULL DEFAULT now(),
         updated_at timestamptz NOT NULL DEFAULT now()
       )`;
+      await sql`ALTER TABLE buyers ADD COLUMN IF NOT EXISTS notified_at timestamptz`;
       await sql`CREATE TABLE IF NOT EXISTS login_codes (
         email text PRIMARY KEY,
         code_hash text NOT NULL,
