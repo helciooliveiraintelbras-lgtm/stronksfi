@@ -76,6 +76,7 @@ td button{min-height:36px;padding:0 12px;font-size:13px}
       <div class="tabs" role="tablist">
         <button class="tab" role="tab" aria-selected="true" data-tab="buyers">Compradores</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="songs">Músicas</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="stats">Acessos</button>
         <button class="tab" id="out">Sair</button>
       </div>
     </header>
@@ -110,6 +111,31 @@ td button{min-height:36px;padding:0 12px;font-size:13px}
         <textarea id="csv" aria-label="Lista para importar"></textarea>
         <div class="row"><input type="file" id="csvFile" accept=".csv,.txt" aria-label="Arquivo CSV"><button id="importBtn">Importar</button></div>
         <span class="msg" id="importMsg" role="status"></span>
+      </section>
+    </div>
+
+    <div id="tab-stats" hidden style="display:flex;flex-direction:column;gap:18px">
+      <section>
+        <div class="row"><h2 style="flex:1">Página de vendas</h2>
+          <select id="stDays" aria-label="Período"><option value="1">Hoje</option><option value="7" selected>Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select>
+          <button id="stReload">Atualizar</button></div>
+        <div class="stats">
+          <div class="stat"><b id="stVis">–</b><span>pessoas acessaram</span></div>
+          <div class="stat"><b id="stClk">–</b><span>clicaram em comprar</span></div>
+          <div class="stat"><b id="stRate">–</b><span>dos visitantes clicaram</span></div>
+          <div class="stat"><b id="stSales">–</b><span>vendas aprovadas</span></div>
+        </div>
+        <p class="m" id="stNote">Pessoas = aparelhos diferentes. Vendas aprovadas contam a partir de 08/12, quando o aviso automático do Kirvano foi ligado.</p>
+      </section>
+      <section>
+        <h2>Por dia</h2>
+        <div class="table"><table><thead><tr><th>Dia</th><th>Acessaram</th><th>Clicaram em comprar</th></tr></thead><tbody id="stDay"></tbody></table></div>
+      </section>
+      <section>
+        <h2>De onde vieram</h2>
+        <p class="m">Use links com ?src=instagram, ?src=tiktok, ?src=whatsapp etc. para saber qual rede traz mais gente. Ex.: stronksfi.com.br/?src=instagram</p>
+        <div class="table"><table><thead><tr><th>Origem</th><th>Acessaram</th><th>Clicaram em comprar</th></tr></thead><tbody id="stSrc"></tbody></table></div>
+        <p class="m" id="stDev"></p>
       </section>
     </div>
 
@@ -148,7 +174,7 @@ $('loginForm').onsubmit=async e=>{e.preventDefault();$('loginMsg').textContent='
 $('out').onclick=async()=>{await fetch('/api/admin/login',{method:'DELETE'});showLogin()};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));
-  $('tab-buyers').hidden=b.dataset.tab!=='buyers';$('tab-songs').hidden=b.dataset.tab!=='songs'});
+  $('tab-buyers').hidden=b.dataset.tab!=='buyers';$('tab-songs').hidden=b.dataset.tab!=='songs';$('tab-stats').hidden=b.dataset.tab!=='stats';if(b.dataset.tab==='stats')loadStats()});
 
 /* ---------- compradores ---------- */
 let buyers=[];
@@ -176,6 +202,13 @@ $('buyers').onclick=async e=>{const b=e.target.closest('[data-act]');if(!b)retur
 $('addForm').onsubmit=async e=>{e.preventDefault();$('addMsg').textContent='';
   try{await api('/api/admin/buyers',{method:'POST',body:JSON.stringify({email:$('addEmail').value,action:'add'})});$('addMsg').textContent='Acesso liberado.';$('addEmail').value='';loadBuyers()}catch(err){$('addMsg').textContent=err.message}};
 $('csvFile').onchange=async e=>{const f=e.target.files[0];if(f)$('csv').value=await f.text()};
+async function loadStats(){try{const r=await api('/api/admin/stats?days='+$('stDays').value);
+  $('stVis').textContent=r.visitors;$('stClk').textContent=r.clickers;$('stRate').textContent=r.visitors?Math.round(r.clickers/r.visitors*100)+'%':'–';$('stSales').textContent=r.sales;
+  const tr=(a,b,c)=>`<tr><td>${esc(a)}</td><td>${b}</td><td>${c}</td></tr>`;
+  $('stDay').innerHTML=r.byDay.length?r.byDay.map(x=>tr(x.d,x.visitors,x.clickers)).join(''):'<tr><td colspan="3">Ainda sem acessos neste período.</td></tr>';
+  $('stSrc').innerHTML=r.bySource.length?r.bySource.map(x=>tr(x.s,x.visitors,x.clickers)).join(''):'<tr><td colspan="3">–</td></tr>';
+  $('stDev').textContent=r.byDevice.length?'Aparelhos: '+r.byDevice.map(x=>`${x.s} ${x.visitors}`).join(' · '):''}catch(e){$('stNote').textContent=e.message}}
+$('stDays').onchange=loadStats;$('stReload').onclick=loadStats;
 async function loadNotify(){try{const r=await api('/api/admin/notify');$('notifyMsg').textContent=r.pending?`${r.pending} ainda não receberam · ${r.sent} já receberam`:`Todos os ${r.sent} compradores ativos já receberam.`;$('notifyBtn').disabled=!r.pending}catch(e){}}
 $('notifyBtn').onclick=async()=>{if(!confirm('Enviar o e-mail de aviso para os compradores que ainda não receberam?'))return;$('notifyBtn').disabled=true;$('notifyMsg').textContent='Enviando…';
   try{const r=await api('/api/admin/notify',{method:'POST'});$('notifyMsg').textContent=`Enviado para ${r.sent} comprador(es).`;setTimeout(loadNotify,1500)}catch(err){$('notifyMsg').textContent=err.message;$('notifyBtn').disabled=false}};

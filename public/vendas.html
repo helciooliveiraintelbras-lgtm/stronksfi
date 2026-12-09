@@ -325,5 +325,21 @@ footer a{color:var(--g4);font-weight:600}
   v.addEventListener('volumechange',function(){if(!v.muted)b.hidden=true});
 })();
 </script>
+<script>
+(function(){
+  try{
+    var k='sf_vid',v=localStorage.getItem(k);
+    if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem(k,v)}
+    var q=new URLSearchParams(location.search),src=q.get('utm_source')||q.get('src')||'';
+    if(!src&&document.referrer){try{var h=new URL(document.referrer).hostname.replace(/^www\./,'');if(h&&h.indexOf('stronksfi')<0)src=h}catch(e){}}
+    var ss=sessionStorage.getItem('sf_src');if(src)sessionStorage.setItem('sf_src',src);else src=ss||'';
+    var send=function(kind){var body=JSON.stringify({kind:kind,v:v,page:'vendas',src:src});
+      if(navigator.sendBeacon){navigator.sendBeacon('/api/track',new Blob([body],{type:'application/json'}))}
+      else{fetch('/api/track',{method:'POST',body:body,keepalive:true,headers:{'Content-Type':'application/json'}})}};
+    send('view');
+    document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*="pay.kirvano.com"]');if(a)send('click')},true);
+  }catch(e){}
+})();
+</script>
 </body>
 </html>

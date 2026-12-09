@@ -46,6 +46,16 @@ export function ensureSchema(): Promise<void> {
         song_key text NOT NULL,
         cover_key text NOT NULL DEFAULT ''
       )`;
+      await sql`CREATE TABLE IF NOT EXISTS page_events (
+        id bigserial PRIMARY KEY,
+        kind text NOT NULL,
+        page text NOT NULL DEFAULT '',
+        visitor text NOT NULL DEFAULT '',
+        source text NOT NULL DEFAULT '',
+        device text NOT NULL DEFAULT '',
+        created_at timestamptz NOT NULL DEFAULT now()
+      )`;
+      await sql`CREATE INDEX IF NOT EXISTS page_events_time ON page_events (created_at)`;
       await sql`CREATE TABLE IF NOT EXISTS kirvano_events (
         id serial PRIMARY KEY,
         event text,
