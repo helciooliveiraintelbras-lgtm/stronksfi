@@ -68,7 +68,8 @@ export async function scrapeProduct(url: string): Promise<Scraped> {
   const html = new TextDecoder("utf-8").decode(buf).slice(0, 2_000_000);
   const ld = fromJsonLd(html);
   let title = ld.name || meta(html, ["og:title", "twitter:title"]) || dec((/<title[^>]*>([^<]+)<\/title>/i.exec(html) || [])[1] || "");
-  title = title.replace(/\s*[|\-–]\s*(Mercado Livre|MercadoLivre|Amazon\.com\.br|Shopee Brasil|Magazine Luiza|Magalu|AliExpress).*$/i, "").replace(/^Amazon\.com\.br\s*:\s*/i, "").trim().slice(0, 120);
+  title = title.replace(/\s*[|\-–]\s*(Mercado Livre|MercadoLivre|Amazon\.com\.br|Shopee Brasil|Magazine Luiza|Magalu|AliExpress).*$/i, "").replace(/^Amazon\.com\.br\s*:\s*/i, "").trim();
+  title = cleanTitle(title);
   const rawPrice = ld.price || meta(html, ["product:price:amount", "og:price:amount", "price"]);
   const price = rawPrice ? fmtPrice(rawPrice, ld.currency || meta(html, ["product:price:currency", "og:price:currency"]) || "BRL") : "";
   let image = ld.image || meta(html, ["og:image:secure_url", "og:image", "twitter:image"]);
@@ -83,4 +84,14 @@ export async function fetchImage(url: string) {
   const ext = ({ "image/jpeg": "jpg", "image/jpg": "jpg", "image/png": "png", "image/webp": "webp" } as Record<string, string>)[t];
   if (!ext) throw new Error("formato de imagem não aceito");
   return { buf, type: t === "image/jpg" ? "image/jpeg" : t, ext };
+}
+
+/** Tira chamadas como "Dê uma olhada em" que algumas lojas colocam no título. */
+export function cleanTitle(t: string) {
+  return String(t || "").replace(/^\s*(d[êe] uma olhada (em|no|na)|confira( (o|a|este|esta))?|veja( (o|a))?|olha (s[óo] )?(isso|esse|essa)\s*:?)\s+/i, "").replace(/\s*(no|na) (Mercado Livre|Shopee|Amazon|Magalu)\s*!?$/i, "").trim().slice(0, 120);
+}
+/** Garante o "R$" em preços digitados só com número. */
+export function cleanPrice(p: string) {
+  const v = String(p || "").trim().slice(0, 40);
+  return /^\d/.test(v) ? "R$ " + v : v;
 }

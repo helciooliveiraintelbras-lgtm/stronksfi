@@ -194,32 +194,33 @@ header{justify-content:flex-end}
 .toast{color:#3a1380}
 @media (max-width:700px){#play{color:#5b2bd1}}
 
-/* indicação discreta */
-.promo{position:relative;max-width:440px;width:100%;margin:14px auto 0;transition:opacity .4s}
-.promo.fade{opacity:0}
-.pr-go{display:flex;align-items:center;gap:12px;padding:8px 40px 8px 8px;border-radius:18px;text-decoration:none;color:#fff;
-  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-.pr-img{flex:none;width:48px;height:48px;border-radius:12px;background:linear-gradient(150deg,#FF6FB5,#7B2FF7) center/cover}
-.pr-txt{flex:1;display:flex;flex-direction:column;line-height:1.25}
-.pr-tag{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.6)}
-.pr-t{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pr-p{font-size:12px;color:#F3B8FF}
-.pr-btn{flex:none;font-size:13px;font-weight:700;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.92);color:#5b2bd1}
-.pr-x{position:absolute;right:4px;top:4px;width:32px;height:32px;border-radius:50%;font-size:18px;line-height:1;color:rgba(255,255,255,.7)}
-.pr-x:hover{background:rgba(255,255,255,.12)}
-.pr-all{display:block;margin:6px auto 0;min-height:36px;padding:0 12px;font-size:12px;font-weight:600;color:rgba(255,255,255,.7);text-decoration:underline;text-underline-offset:3px}
-.pr-scrim{position:fixed;inset:0;z-index:40;background:rgba(10,6,30,.55)}
-.pr-sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-width:560px;margin:0 auto;max-height:80vh;overflow:auto;border-radius:26px 26px 0 0;
-  background:#262058;border:1px solid rgba(255,255,255,.2);border-bottom:0;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px))}
-.pr-sh-h{display:flex;align-items:center;justify-content:space-between}
-.pr-sh-h h2{margin:0;font-size:20px}
-.pr-sh-h .ib{font-size:24px}
-.pr-sh-sub{margin:4px 0 12px;font-size:13px;color:rgba(255,255,255,.65)}
-.pr-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.pr-list a{display:flex;align-items:center;gap:12px;padding:8px;border-radius:16px;background:rgba(255,255,255,.08);color:#fff;text-decoration:none}
-.pr-list a:hover{background:rgba(255,255,255,.14)}
-.pr-list .pr-img{width:56px;height:56px}
-@media (max-width:700px){.pr-btn{display:none}.pr-go{padding-right:36px}.app{padding-bottom:calc(250px + env(safe-area-inset-bottom,0px))}.brand{margin-top:10px}}
+/* capa sem imagem */
+.art.gen{background:radial-gradient(120% 90% at 20% 10%,color-mix(in srgb,var(--tc) 70%,#fff) 0%,var(--tc) 45%,color-mix(in srgb,var(--tc) 55%,#120b30) 100%)}
+.genart{position:relative;width:100%;height:100%;display:grid;place-items:center}
+.genart img{width:42%;height:auto;margin-bottom:14%;filter:drop-shadow(0 14px 24px rgba(20,8,60,.45));opacity:.95}
+.genart .eq{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);display:flex;gap:5px;align-items:flex-end;height:22px}
+.genart .eq{opacity:0;transition:opacity .3s}.playing .card.center .genart .eq{opacity:1}
+.genart .eq i{display:block;width:5px;height:8px;border-radius:3px;background:rgba(255,255,255,.75)}
+.playing .card.center .genart .eq i{animation:eqb 1s ease-in-out infinite}
+.genart .eq i:nth-child(2){animation-delay:.15s}.genart .eq i:nth-child(3){animation-delay:.3s}.genart .eq i:nth-child(4){animation-delay:.45s}.genart .eq i:nth-child(5){animation-delay:.6s}
+@keyframes eqb{0%,100%{height:6px}50%{height:22px}}
+.row .thumb,.mini .thumb{background-size:cover;background-position:center}
+/* loja de indicações em mosaico */
+.shop{width:100%;max-width:900px;margin:28px auto 0}
+.shop-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 2px 12px}
+.shop-h h2{margin:0;font-size:18px}
+.shop-h span{font-size:12px;color:rgba(255,255,255,.55)}
+.shop-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.shop-grid a{display:flex;flex-direction:column;height:100%;border-radius:18px;overflow:hidden;text-decoration:none;color:#fff;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);transition:transform .2s,background .2s}
+.shop-grid a:hover{transform:translateY(-3px);background:rgba(255,255,255,.16)}
+.sg-img{aspect-ratio:1;background:#fff center/contain no-repeat}
+.sg-img.none{background:linear-gradient(150deg,#FF6FB5,#7B2FF7)}
+.sg-txt{padding:10px 10px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.sg-t{font-size:13px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sg-p{font-size:15px;font-weight:800;color:#F3B8FF}
+.sg-go{margin-top:auto;align-self:flex-start;font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.92);color:#5b2bd1}
+@media (max-width:700px){.app{padding-bottom:calc(230px + env(safe-area-inset-bottom,0px))}.brand{margin-top:10px}.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 </style>
 </head>
 <body>
@@ -246,24 +247,14 @@ header{justify-content:flex-end}
     <span id="cta" hidden></span>
     <p class="note" id="pubNote" hidden></p>
   </div>
-  <aside class="promo" id="promo" hidden aria-label="Indicação">
-    <a class="pr-go" id="prGo" target="_blank" rel="noopener sponsored">
-      <span class="pr-img" id="prImg"></span>
-      <span class="pr-txt"><span class="pr-tag">Indicação</span><span class="pr-t" id="prT"></span><span class="pr-p" id="prP"></span></span>
-      <span class="pr-btn">Ver oferta</span>
-    </a>
-    <button class="pr-x" id="prX" aria-label="Fechar indicação">×</button>
-    <button class="pr-all" id="prAll" hidden>Ver todas as indicações</button>
-  </aside>
+  <section class="shop" id="shop" hidden aria-labelledby="shopH">
+    <div class="shop-h"><h2 id="shopH">Loja de indicações</h2><span>links de afiliado</span></div>
+    <ul class="shop-grid" id="shopGrid"></ul>
+  </section>
 
 </div>
 
-  <div class="pr-scrim" id="prScrim" hidden></div>
-  <div class="pr-sheet" id="prSheet" hidden role="dialog" aria-modal="true" aria-labelledby="prH">
-    <div class="pr-sh-h"><h2 id="prH">Indicações</h2><button class="ib" id="prClose" aria-label="Fechar">×</button></div>
-    <p class="pr-sh-sub">Produtos que eu indico para curtir suas músicas. Os links são de afiliado.</p>
-    <ul class="pr-list" id="prList"></ul>
-  </div>
+
 <div class="bar">
   <div class="bar-in">
     <button class="ib" id="prev" aria-label="Anterior"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M11 6v12L2.5 12zM21 6v12l-8.5-6z"/></svg></button>
@@ -322,18 +313,11 @@ const I={
   down:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
   del:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'
 };
-const CASS='<svg viewBox="0 0 160 104" aria-hidden="true"><rect x="3" y="3" width="154" height="98" rx="10" fill="rgba(0,0,0,.22)" stroke="rgba(255,255,255,.85)" stroke-width="2.5"/>'+
-  '<rect x="14" y="12" width="132" height="54" rx="6" fill="rgba(255,255,255,.93)"/><rect x="14" y="12" width="132" height="10" rx="3" style="fill:var(--tc)"/>'+
-  '<text x="22" y="34" font-size="8" font-weight="700" letter-spacing="2" fill="#2a1d14" font-family="system-ui,sans-serif">STEREO</text>'+
-  '<text x="132" y="34" font-size="9" font-weight="800" fill="#2a1d14" font-family="system-ui,sans-serif">A</text>'+
-  '<rect x="46" y="38" width="68" height="22" rx="11" fill="#1d140e"/>'+
-  [62,98].map(x=>`<g class="reel"><circle cx="${x}" cy="49" r="8" fill="#f4ede4"/><circle cx="${x}" cy="49" r="3" fill="#1d140e"/><path d="M${x} 41v4M${x} 53v4M${x-8} 49h4M${x+4} 49h4" stroke="#1d140e" stroke-width="2"/></g>`).join('')+
-  '<path d="M40 101l6-20h68l6 20" fill="rgba(0,0,0,.25)" stroke="rgba(255,255,255,.6)" stroke-width="2"/>'+
-  '<circle cx="62" cy="92" r="3" fill="rgba(255,255,255,.7)"/><circle cx="98" cy="92" r="3" fill="rgba(255,255,255,.7)"/></svg>';
+const CASS='<span class="genart" aria-hidden="true"><img src="/media/logo-stencil.png" alt=""><span class="eq"><i></i><i></i><i></i><i></i><i></i></span></span>';
 
 const esc=s=>String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 const fmt=s=>{if(!isFinite(s))return '0:00';s=Math.floor(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-const col=t=>!t.color||t.color==='clear'?'#9aa3b8':t.color;
+const PAL=['#7B2FF7','#C04BEF','#E0569B','#5B6CFF','#9B6BFF','#4F46E5','#A855F7','#D946EF'];const col=t=>{const k=String(t.id||t.title||'');let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))|0;return PAL[Math.abs(h)%PAL.length]};
 function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2200)}
 const artStyle=t=>t.cover?`background-image:url(${t.cover})`:`--tc:${col(t)}`;
 
@@ -780,28 +764,19 @@ $('logout').onclick=async()=>{try{await fetch('/api/auth/logout',{method:'POST'}
 </script>
 <script>
 (function(){
-  var box=document.getElementById('promo');if(!box)return;
-  var today=new Date().toISOString().slice(0,10);
-  try{if(localStorage.getItem('sf_promo_off')===today)return}catch(e){}
-  var list=[],i=0,seen={};
-  function show(){var p=list[i];if(!p)return;
-    document.getElementById('prGo').href=p.go;document.getElementById('prT').textContent=p.title;document.getElementById('prP').textContent=p.price||'';
-    document.getElementById('prImg').style.backgroundImage=p.img?'url("'+p.img+'")':'';box.hidden=false;
-    if(!seen[p.id]){seen[p.id]=1;fetch('/api/promos/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id})}).catch(function(){})}}
-  fetch('/api/promos').then(function(r){return r.ok?r.json():{promos:[]}}).then(function(j){list=j.promos||[];if(!list.length)return;show();if(list.length>1)document.getElementById('prAll').hidden=false;
-    if(list.length>1)setInterval(function(){if(box.hidden)return;box.classList.add('fade');setTimeout(function(){i=(i+1)%list.length;show();box.classList.remove('fade')},400)},25000)}).catch(function(){});
-  document.getElementById('prX').onclick=function(){box.hidden=true;try{localStorage.setItem('sf_promo_off',today)}catch(e){}};
-  var sh=document.getElementById('prSheet'),sc=document.getElementById('prScrim');
+  var shop=document.getElementById('shop'),grid=document.getElementById('shopGrid');if(!shop)return;
   function esc(t){return String(t||'').replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
-  function openAll(){
-    document.getElementById('prList').innerHTML=list.map(function(p){
-      list.forEach(function(q){if(!seen[q.id]){seen[q.id]=1;fetch('/api/promos/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:q.id})}).catch(function(){})}});
-      return '<li><a href="'+esc(p.go)+'" target="_blank" rel="noopener sponsored"><span class="pr-img"'+(p.img?' style="background-image:url(&quot;'+esc(p.img)+'&quot;)"':'')+'></span>'+
-        '<span class="pr-txt"><span class="pr-t">'+esc(p.title)+'</span><span class="pr-p">'+esc(p.price)+'</span></span><span class="pr-btn">Ver oferta</span></a></li>'}).join('');
-    sh.hidden=sc.hidden=false;document.getElementById('prClose').focus()}
-  function closeAll(){sh.hidden=sc.hidden=true}
-  document.getElementById('prAll').onclick=openAll;document.getElementById('prClose').onclick=closeAll;sc.onclick=closeAll;
-  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!sh.hidden)closeAll()});
+  fetch('/api/promos').then(function(r){return r.ok?r.json():{promos:[]}}).then(function(j){
+    var list=j.promos||[];if(!list.length)return;
+    grid.innerHTML=list.map(function(p){return '<li><a href="'+esc(p.go)+'" target="_blank" rel="noopener sponsored" data-id="'+esc(p.id)+'">'+
+      '<span class="sg-img'+(p.img?'':' none')+'"'+(p.img?' style="background-image:url(&quot;'+esc(p.img)+'&quot;)"':'')+'></span>'+
+      '<span class="sg-txt"><span class="sg-t">'+esc(p.title)+'</span>'+(p.price?'<span class="sg-p">'+esc(p.price)+'</span>':'')+'<span class="sg-go">Ver oferta</span></span></a></li>'}).join('');
+    shop.hidden=false;
+    var sent={};function view(id){if(sent[id])return;sent[id]=1;fetch('/api/promos/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})}).catch(function(){})}
+    var links=grid.querySelectorAll('a[data-id]');
+    if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){view(e.target.dataset.id);io.unobserve(e.target)}})},{threshold:.6});links.forEach(function(l){io.observe(l)})}
+    else links.forEach(function(l){view(l.dataset.id)});
+  }).catch(function(){});
 })();
 </script>
 </body>

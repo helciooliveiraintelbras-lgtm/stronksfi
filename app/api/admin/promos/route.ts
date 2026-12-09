@@ -3,7 +3,7 @@ import { randomBytes } from "crypto";
 import { sql, ensureSchema } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
 import { removeObject, putObject } from "@/lib/r2";
-import { scrapeProduct, fetchImage } from "@/lib/scrape";
+import { scrapeProduct, fetchImage, cleanTitle, cleanPrice } from "@/lib/scrape";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -54,6 +54,8 @@ export async function POST(req: NextRequest) {
   if (!title) return NextResponse.json({ error: "Não consegui ler esse anúncio automaticamente (o site bloqueou). Abra \"Preencher à mão\" e digite o nome do produto.", manual: true }, { status: 422 });
   const id = `${Date.now()}-${randomBytes(3).toString("hex")}`;
   const n = Number((await sql`SELECT count(*)::int AS n FROM promos`)[0].n);
+  title = cleanTitle(title);
+  price = cleanPrice(price);
   await sql`INSERT INTO promos (id, title, price, url, image_key, pos)
     VALUES (${id}, ${title}, ${price}, ${url}, ${imageKey}, ${n})`;
   return NextResponse.json({ ok: true, id, title, price, image: !!imageKey });
@@ -75,7 +77,7 @@ export async function PATCH(req: NextRequest) {
     const url = okUrl(b.url);
     const title = String(b.title || "").trim().slice(0, 120);
     if (!title || !url) return NextResponse.json({ error: "Preencha o nome e um link que comece com https://" }, { status: 400 });
-    await sql`UPDATE promos SET title = ${title}, url = ${url}, price = ${String(b.price || "").slice(0, 40)} WHERE id = ${id}`;
+    await sql`UPDATE promos SET title = ${cleanTitle(title)}, url = ${url}, price = ${cleanPrice(String(b.price || ""))} WHERE id = ${id}`;
   }
   return NextResponse.json({ ok: true });
 }
