@@ -1,0 +1,71 @@
+import { NextRequest, NextResponse } from "next/server";
+import { randomBytes } from "crypto";
+import { sql, ensureSchema } from "@/lib/db";
+import { isAdmin } from "@/lib/auth";
+import { removeObject } from "@/lib/r2";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const deny = () => NextResponse.json({ error: "admin" }, { status: 401 });
+const okKey = (k: unknown) => typeof k === "string" && /^covers\/[0-9]+-[0-9a-f]{8}\.(jpg|png|webp)$/.test(k);
+function okUrl(u: unknown): string | null {
+  try { const x = new URL(String(u)); return x.protocol === "https:" ? x.toString().slice(0, 1000) : null; } catch { return null; }
+}
+
+/** Indicações com vistas e cliques dos últimos 30 dias. */
+export async function GET(req: NextRequest) {
+  if (!(await isAdmin(req))) return deny();
+  await ensureSchema();
+  const promos = await sql`SELECT p.id, p.title, p.price, p.url, p.image_key, p.active, p.pos,
+      count(e.*) FILTER (WHERE e.kind='view')::int AS views,
+      count(e.*) FILTER (WHERE e.kind='click')::int AS clicks
+    FROM promos p LEFT JOIN promo_events e ON e.promo_id = p.id AND e.created_at > now() - interval '30 days'
+    GROUP BY p.id ORDER BY p.pos, p.created_at`;
+  return NextResponse.json({ promos });
+}
+
+export async function POST(req: NextRequest) {
+  if (!(await isAdmin(req))) return deny();
+  await ensureSchema();
+  const b = await req.json().catch(() => ({}));
+  const url = okUrl(b.url);
+  const title = String(b.title || "").trim().slice(0, 120);
+  if (!title || !url) return NextResponse.json({ error: "Preencha o nome e um link que comece com https://" }, { status: 400 });
+  if (b.imageKey && !okKey(b.imageKey)) return NextResponse.json({ error: "Imagem inválida." }, { status: 400 });
+  const id = `${Date.now()}-${randomBytes(3).toString("hex")}`;
+  const n = Number((await sql`SELECT count(*)::int AS n FROM promos`)[0].n);
+  await sql`INSERT INTO promos (id, title, price, url, image_key, pos)
+    VALUES (${id}, ${title}, ${String(b.price || "").slice(0, 40)}, ${url}, ${b.imageKey || ""}, ${n})`;
+  return NextResponse.json({ ok: true, id });
+}
+
+/** { order:[ids] } para reordenar, ou { id, active } / { id, title, price, url } para editar. */
+export async function PATCH(req: NextRequest) {
+  if (!(await isAdmin(req))) return deny();
+  await ensureSchema();
+  const b = await req.json().catch(() => ({}));
+  if (Array.isArray(b.order)) {
+    const ids = b.order.map((x: unknown) => String(x)).slice(0, 500);
+    await sql`UPDATE promos SET pos = o.ord - 1 FROM unnest(${ids}::text[]) WITH ORDINALITY AS o(id, ord) WHERE promos.id = o.id`;
+    return NextResponse.json({ ok: true });
+  }
+  const id = String(b.id || "");
+  if (typeof b.active === "boolean") await sql`UPDATE promos SET active = ${b.active} WHERE id = ${id}`;
+  if (b.title !== undefined || b.url !== undefined || b.price !== undefined) {
+    const url = okUrl(b.url);
+    const title = String(b.title || "").trim().slice(0, 120);
+    if (!title || !url) return NextResponse.json({ error: "Preencha o nome e um link que comece com https://" }, { status: 400 });
+    await sql`UPDATE promos SET title = ${title}, url = ${url}, price = ${String(b.price || "").slice(0, 40)} WHERE id = ${id}`;
+  }
+  return NextResponse.json({ ok: true });
+}
+
+export async function DELETE(req: NextRequest) {
+  if (!(await isAdmin(req))) return deny();
+  const id = req.nextUrl.searchParams.get("id") || "";
+  const row = (await sql`DELETE FROM promos WHERE id = ${id} RETURNING image_key`)[0];
+  await sql`DELETE FROM promo_events WHERE promo_id = ${id}`;
+  if (row?.image_key) await removeObject(row.image_key).catch(() => {});
+  return NextResponse.json({ ok: true });
+}

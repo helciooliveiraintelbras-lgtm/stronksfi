@@ -46,6 +46,22 @@ export function ensureSchema(): Promise<void> {
         song_key text NOT NULL,
         cover_key text NOT NULL DEFAULT ''
       )`;
+      await sql`CREATE TABLE IF NOT EXISTS promos (
+        id text PRIMARY KEY,
+        title text NOT NULL,
+        price text NOT NULL DEFAULT '',
+        url text NOT NULL,
+        image_key text NOT NULL DEFAULT '',
+        active boolean NOT NULL DEFAULT true,
+        pos int NOT NULL DEFAULT 0,
+        created_at timestamptz NOT NULL DEFAULT now()
+      )`;
+      await sql`CREATE TABLE IF NOT EXISTS promo_events (
+        id bigserial PRIMARY KEY,
+        promo_id text NOT NULL,
+        kind text NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now()
+      )`;
       await sql`CREATE TABLE IF NOT EXISTS page_events (
         id bigserial PRIMARY KEY,
         kind text NOT NULL,

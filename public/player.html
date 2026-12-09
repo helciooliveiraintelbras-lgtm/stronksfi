@@ -193,6 +193,21 @@ header{justify-content:flex-end}
 .sort option{background:#2b2560}
 .toast{color:#3a1380}
 @media (max-width:700px){#play{color:#5b2bd1}}
+
+/* indicação discreta */
+.promo{position:relative;max-width:440px;width:100%;margin:14px auto 0;transition:opacity .4s}
+.promo.fade{opacity:0}
+.pr-go{display:flex;align-items:center;gap:12px;padding:8px 40px 8px 8px;border-radius:18px;text-decoration:none;color:#fff;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.pr-img{flex:none;width:48px;height:48px;border-radius:12px;background:linear-gradient(150deg,#FF6FB5,#7B2FF7) center/cover}
+.pr-txt{flex:1;display:flex;flex-direction:column;line-height:1.25}
+.pr-tag{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+.pr-t{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr-p{font-size:12px;color:#F3B8FF}
+.pr-btn{flex:none;font-size:13px;font-weight:700;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.92);color:#5b2bd1}
+.pr-x{position:absolute;right:4px;top:4px;width:32px;height:32px;border-radius:50%;font-size:18px;line-height:1;color:rgba(255,255,255,.7)}
+.pr-x:hover{background:rgba(255,255,255,.12)}
+@media (max-width:700px){.pr-btn{display:none}.pr-go{padding-right:36px}.app{padding-bottom:calc(215px + env(safe-area-inset-bottom,0px))}.brand{margin-top:10px}}
 </style>
 </head>
 <body>
@@ -219,6 +234,14 @@ header{justify-content:flex-end}
     <span id="cta" hidden></span>
     <p class="note" id="pubNote" hidden></p>
   </div>
+  <aside class="promo" id="promo" hidden aria-label="Indicação">
+    <a class="pr-go" id="prGo" target="_blank" rel="noopener sponsored">
+      <span class="pr-img" id="prImg"></span>
+      <span class="pr-txt"><span class="pr-tag">Indicação</span><span class="pr-t" id="prT"></span><span class="pr-p" id="prP"></span></span>
+      <span class="pr-btn">Ver oferta</span>
+    </a>
+    <button class="pr-x" id="prX" aria-label="Fechar indicação">×</button>
+  </aside>
 </div>
 
 <div class="bar">
@@ -733,6 +756,21 @@ $('logout').onclick=async()=>{try{await fetch('/api/auth/logout',{method:'POST'}
   if(standalone){btn.hidden=true;return}
   var seen=false;try{seen=localStorage.getItem('sf_inst_seen')==='1'}catch(e){}
   if(isMobile&&!seen)setTimeout(open,1200);
+})();
+</script>
+<script>
+(function(){
+  var box=document.getElementById('promo');if(!box)return;
+  var today=new Date().toISOString().slice(0,10);
+  try{if(localStorage.getItem('sf_promo_off')===today)return}catch(e){}
+  var list=[],i=0,seen={};
+  function show(){var p=list[i];if(!p)return;
+    document.getElementById('prGo').href=p.go;document.getElementById('prT').textContent=p.title;document.getElementById('prP').textContent=p.price||'';
+    document.getElementById('prImg').style.backgroundImage=p.img?'url("'+p.img+'")':'';box.hidden=false;
+    if(!seen[p.id]){seen[p.id]=1;fetch('/api/promos/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id})}).catch(function(){})}}
+  fetch('/api/promos').then(function(r){return r.ok?r.json():{promos:[]}}).then(function(j){list=j.promos||[];if(!list.length)return;show();
+    if(list.length>1)setInterval(function(){if(box.hidden)return;box.classList.add('fade');setTimeout(function(){i=(i+1)%list.length;show();box.classList.remove('fade')},400)},25000)}).catch(function(){});
+  document.getElementById('prX').onclick=function(){box.hidden=true;try{localStorage.setItem('sf_promo_off',today)}catch(e){}};
 })();
 </script>
 </body>
