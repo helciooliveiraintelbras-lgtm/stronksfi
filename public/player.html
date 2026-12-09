@@ -171,18 +171,14 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;border:0;border-radiu
     <div class="acts">
     <button class="pill pub" id="pub" hidden></button>
     <button class="pill" id="logout" aria-label="Sair da conta">Sair</button>
-    <label class="pill" for="files">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-      Minhas músicas
-      <input id="files" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" multiple>
-    </label>
+    <input id="files" type="file" hidden>
     </div>
   </header>
 
   <section class="stage" id="stage" aria-label="Capas"></section>
   <div class="under">
     <span class="pos" id="pos"></span>
-    <label class="pill cta" id="cta" for="files">Escolher músicas do celular</label>
+    <span id="cta" hidden></span>
     <p class="note" id="pubNote" hidden></p>
   </div>
 </div>
@@ -196,7 +192,7 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;border:0;border-radiu
       <div class="thumb" id="thumb"></div>
       <div class="txt">
         <span class="t" id="miniT">Nenhuma música</span>
-        <span class="a" id="miniA">Toque em Adicionar</span>
+        <span class="a" id="miniA">Escolha uma música</span>
         <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posição da música">
         <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
       </div>
@@ -221,7 +217,6 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;border:0;border-radiu
         <option value="">Organizar…</option><option value="title">Título A–Z</option><option value="artist">Artista A–Z</option>
         <option value="added">Ordem em que adicionei</option><option value="mix">Embaralhar</option>
       </select>
-      <label class="pill" for="files">+ Adicionar</label>
       <button class="ib" id="closeSheet" aria-label="Fechar playlist"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="list" id="list"></div>
@@ -285,8 +280,8 @@ function position(){
     el.classList.toggle('idle',d===0&&tracks.length>0&&(view!==cur||audio.paused));
     el.tabIndex=d===0?0:-1;
   });
-  $('pos').textContent=tracks.length?`${String(view+1).padStart(2,'0')} / ${String(n).padStart(2,'0')}`:'Estas capas são exemplos. Suas músicas aparecem aqui.';
-  $('cta').hidden=tracks.length>0;
+  $('pos').textContent=tracks.length?`${String(view+1).padStart(2,'0')} / ${String(n).padStart(2,'0')}`:'As músicas aparecem aqui em breve.';
+  $('cta').hidden=true;
 }
 function go(i){const n=$('stage').children.length;if(!n)return;view=Math.max(0,Math.min(n-1,i));position()}
 
@@ -299,7 +294,7 @@ function renderNow(){
   const th=$('thumb');th.style.backgroundImage=t&&t.cover?`url(${t.cover})`:'';th.style.background=t&&!t.cover?`linear-gradient(150deg,${col(t)},#000)`:'';
   if(t&&t.cover)th.style.backgroundImage=`url(${t.cover})`;
   $('miniT').textContent=t?t.title:'Nenhuma música';
-  $('miniA').textContent=t?(t.artist||'Artista desconhecido'):'Toque em Adicionar';
+  $('miniA').textContent=t?(t.artist||'Artista desconhecido'):'Escolha uma música';
   document.title=t?`${t.title} · StronksFi`:'StronksFi';
   sync();updateTime();
 }
@@ -336,7 +331,7 @@ function toggle(){
 function renderList(){
   $('count').textContent=tracks.length+(tracks.length===1?' música':' músicas');
   $('shCount').textContent=tracks.length?`${tracks.length} ${tracks.length===1?'música':'músicas'}`:'';
-  if(!tracks.length){$('list').innerHTML='<p class="empty">Nenhuma música ainda. Toque em “+ Adicionar” e escolha arquivos do celular.</p>';return}
+  if(!tracks.length){$('list').innerHTML='<p class="empty">Nenhuma música ainda. Volte em breve.</p>';return}
   $('list').innerHTML=tracks.map((t,i)=>`<div class="row ${i===cur?'on':''}">
     <div class="thumb" data-play="${i}" style="${t.cover?`background-image:url(${t.cover})`:`background:linear-gradient(150deg,${col(t)},#000)`}"></div>
     <div class="txt" data-play="${i}"><span class="t">${esc(t.title)}</span><span class="a">${esc(t.artist||'Artista desconhecido')}${canPublish&&!t.shared?'<span class="loc">Só neste aparelho</span>':''}</span></div>
@@ -627,7 +622,7 @@ Promise.all([openDB(),loadShared()]).then(async([d,shared])=>{
   const sh=shared.map(s=>{const r=byId.get(s.id);return r&&r.blob?{...s,blob:r.blob,url:URL.createObjectURL(r.blob),cover:r.cover||s.cover}:s});
   const ids=new Set(shared.map(s=>s.id));
   const loc=recs.filter(r=>!ids.has(r.id)&&r.blob).map(r=>({...r,shared:false,url:URL.createObjectURL(r.blob)}));
-  tracks=[...sh,...loc];
+  void loc; tracks=sh; // só as músicas que o admin publica
   if(tracks.length){buildStage();load(0,false)}
   renderPub();
 });
