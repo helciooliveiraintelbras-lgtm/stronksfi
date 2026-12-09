@@ -118,11 +118,15 @@ td button{min-height:36px;padding:0 12px;font-size:13px}
     <div id="tab-promos" hidden style="display:flex;flex-direction:column;gap:18px">
       <section>
         <h2>Nova indicação</h2>
-        <p class="m">Aparece discreta no player, com o selo "Indicação", enquanto o comprador ouve. Com mais de uma ativa, elas vão se alternando.</p>
-        <input id="prTitle" placeholder="Nome do produto (ex.: Fone Bluetooth JBL)" maxlength="120">
-        <div class="row"><input id="prPrice" class="grow" placeholder="Preço (opcional, ex.: R$ 89,90)" maxlength="40"></div>
-        <input id="prUrl" placeholder="Seu link de afiliado (https://...)" inputmode="url">
-        <label class="m">Foto do produto (opcional)<br><input id="prImg" type="file" accept="image/jpeg,image/png,image/webp"></label>
+        <p class="m">Cole o link do anúncio e clique em Adicionar: o nome, o preço e a foto são lidos do próprio anúncio. Aparece discreta no player, com o selo "Indicação", e com mais de uma ativa elas vão se alternando.</p>
+        <input id="prUrl" placeholder="Cole aqui o link do anúncio (seu link de afiliado)" inputmode="url">
+        <details id="prManual"><summary class="m" style="cursor:pointer;min-height:36px">Preencher à mão (opcional)</summary>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+          <p class="m">Use só se o site bloquear a leitura automática ou se quiser trocar o nome, o preço ou a foto.</p>
+          <input id="prTitle" placeholder="Nome do produto" maxlength="120">
+          <input id="prPrice" placeholder="Preço (ex.: R$ 89,90)" maxlength="40">
+          <label class="m">Foto do produto<br><input id="prImg" type="file" accept="image/jpeg,image/png,image/webp"></label>
+          </div></details>
         <div class="row"><button class="pri" id="prAdd">Adicionar</button><span class="msg" id="prMsg" role="status"></span></div>
       </section>
       <section>
@@ -230,13 +234,14 @@ function renderPromos(){
       <div class="acts"><button data-pact="${i}">${p.active?'Pausar':'Ativar'}</button><button data-pmv="${i}" data-d="-1" ${i?'':'disabled'}>↑</button><button data-pmv="${i}" data-d="1" ${i<promos.length-1?'':'disabled'}>↓</button>
       <button data-ped="${i}">Editar</button><a href="${esc(p.url)}" target="_blank" rel="noopener"><button>Testar link</button></a><button class="danger" data-pdel="${i}">Excluir</button></div></div></li>`).join(''):'<li class="m">Nenhuma indicação ainda.</li>'}
 $('prAdd').onclick=async()=>{const title=$('prTitle').value.trim(),url=$('prUrl').value.trim();
-  if(!title||!/^https:\/\//.test(url)){$('prMsg').textContent='Preencha o nome e um link que comece com https://';return}
-  $('prAdd').disabled=true;$('prMsg').textContent='Salvando…';
+  if(!/^https:\/\//.test(url)){$('prMsg').textContent='Cole um link que comece com https://';return}
+  $('prAdd').disabled=true;$('prMsg').textContent=title?'Salvando…':'Lendo o anúncio…';
   try{let imageKey='';const f=$('prImg').files[0];
     if(f){if(!['image/jpeg','image/png','image/webp'].includes(f.type))throw new Error('Use foto JPG, PNG ou WEBP.');imageKey=await putFile('cover',f,f.type)}
-    await api('/api/admin/promos',{method:'POST',body:JSON.stringify({title,url,price:$('prPrice').value.trim(),imageKey})});
-    $('prTitle').value=$('prUrl').value=$('prPrice').value='';$('prImg').value='';$('prMsg').textContent='Adicionada.';await loadPromos()}
-  catch(e){$('prMsg').textContent=e.message}finally{$('prAdd').disabled=false}};
+    const r=await api('/api/admin/promos',{method:'POST',body:JSON.stringify({title,url,price:$('prPrice').value.trim(),imageKey})});
+    $('prTitle').value=$('prUrl').value=$('prPrice').value='';$('prImg').value='';$('prManual').open=false;
+    $('prMsg').textContent=`Adicionada: ${r.title}${r.price?' · '+r.price:''}${r.image?'':' (sem foto: use Editar se quiser trocar)'}`;await loadPromos()}
+  catch(e){$('prMsg').textContent=e.message;if(/à mão/.test(e.message))$('prManual').open=true}finally{$('prAdd').disabled=false}};
 $('prList').onclick=async e=>{const t=e.target.closest('button');if(!t)return;
   try{
     if(t.dataset.pact){const p=promos[+t.dataset.pact];await api('/api/admin/promos',{method:'PATCH',body:JSON.stringify({id:p.id,active:!p.active})});p.active=!p.active;renderPromos()}

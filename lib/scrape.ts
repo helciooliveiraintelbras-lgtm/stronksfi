@@ -1,0 +1,86 @@
+/** Lê nome, preço e foto de um anúncio a partir do link (Open Graph, JSON-LD e metatags). Melhor esforço. */
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+
+function safeHost(u: URL) {
+  const h = u.hostname.toLowerCase();
+  return u.protocol === "https:" && h.includes(".") && !/^(localhost|.*\.local|.*\.internal)$/.test(h) && !/^[\d.]+$/.test(h) && !h.includes(":");
+}
+
+async function get(url: string, accept: string, max: number) {
+  let cur = new URL(url);
+  for (let hop = 0; hop < 6; hop++) {
+    if (!safeHost(cur)) throw new Error("link inválido");
+    const r = await fetch(cur, { redirect: "manual", headers: { "User-Agent": UA, Accept: accept, "Accept-Language": "pt-BR,pt;q=0.9" }, signal: AbortSignal.timeout(8000) });
+    const loc = r.headers.get("location");
+    if (r.status >= 300 && r.status < 400 && loc) { cur = new URL(loc, cur); continue; }
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const buf = new Uint8Array(await r.arrayBuffer());
+    if (buf.length > max) throw new Error("arquivo grande demais");
+    return { buf, type: r.headers.get("content-type") || "", final: cur.toString() };
+  }
+  throw new Error("redirecionamentos demais");
+}
+
+const dec = (s: string) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d)).trim();
+
+function meta(html: string, names: string[]) {
+  for (const n of names) {
+    const re1 = new RegExp(`<meta[^>]+(?:property|name|itemprop)=["']${n}["'][^>]*content=["']([^"']+)["']`, "i");
+    const re2 = new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name|itemprop)=["']${n}["']`, "i");
+    const m = re1.exec(html) || re2.exec(html);
+    if (m) return dec(m[1]);
+  }
+  return "";
+}
+
+function fromJsonLd(html: string) {
+  const out: { name?: string; image?: string; price?: string; currency?: string } = {};
+  const blocks = html.match(/<script[^>]+application\/ld\+json[^>]*>[\s\S]*?<\/script>/gi) || [];
+  const visit = (o: any): void => {
+    if (!o || typeof o !== "object") return;
+    if (Array.isArray(o)) return o.forEach(visit);
+    const t = [].concat(o["@type"] || []).join(" ");
+    if (/Product/i.test(t)) {
+      out.name ||= o.name;
+      const img = Array.isArray(o.image) ? o.image[0] : o.image;
+      out.image ||= typeof img === "string" ? img : img?.url;
+      const off = Array.isArray(o.offers) ? o.offers[0] : o.offers;
+      const p = off?.price ?? off?.lowPrice;
+      if (p != null && !out.price) { out.price = String(p); out.currency = off?.priceCurrency; }
+    }
+    if (o["@graph"]) visit(o["@graph"]);
+  };
+  for (const b of blocks) { try { visit(JSON.parse(b.replace(/^<script[^>]*>|<\/script>$/gi, ""))); } catch {} }
+  return out;
+}
+
+function fmtPrice(p: string, cur?: string) {
+  const n = Number(String(p).replace(/[^\d.,]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."));
+  if (!isFinite(n) || n <= 0) return "";
+  if (cur && cur !== "BRL") return `${cur} ${n.toFixed(2)}`;
+  return "R$ " + n.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+export type Scraped = { title: string; price: string; image: string; final: string };
+
+export async function scrapeProduct(url: string): Promise<Scraped> {
+  const { buf, final } = await get(url, "text/html,application/xhtml+xml", 4_000_000);
+  const html = new TextDecoder("utf-8").decode(buf).slice(0, 2_000_000);
+  const ld = fromJsonLd(html);
+  let title = ld.name || meta(html, ["og:title", "twitter:title"]) || dec((/<title[^>]*>([^<]+)<\/title>/i.exec(html) || [])[1] || "");
+  title = title.replace(/\s*[|\-–]\s*(Mercado Livre|MercadoLivre|Amazon\.com\.br|Shopee Brasil|Magazine Luiza|Magalu|AliExpress).*$/i, "").replace(/^Amazon\.com\.br\s*:\s*/i, "").trim().slice(0, 120);
+  const rawPrice = ld.price || meta(html, ["product:price:amount", "og:price:amount", "price"]);
+  const price = rawPrice ? fmtPrice(rawPrice, ld.currency || meta(html, ["product:price:currency", "og:price:currency"]) || "BRL") : "";
+  let image = ld.image || meta(html, ["og:image:secure_url", "og:image", "twitter:image"]);
+  try { image = image ? new URL(image, final).toString() : ""; } catch { image = ""; }
+  return { title, price, image, final };
+}
+
+/** Baixa a foto do anúncio (até 3 MB) para guardar no R2. */
+export async function fetchImage(url: string) {
+  const { buf, type } = await get(url, "image/avif,image/webp,image/png,image/jpeg,*/*", 3_000_000);
+  const t = type.split(";")[0].trim().toLowerCase();
+  const ext = ({ "image/jpeg": "jpg", "image/jpg": "jpg", "image/png": "png", "image/webp": "webp" } as Record<string, string>)[t];
+  if (!ext) throw new Error("formato de imagem não aceito");
+  return { buf, type: t === "image/jpg" ? "image/jpeg" : t, ext };
+}

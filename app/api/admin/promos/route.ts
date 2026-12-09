@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import { sql, ensureSchema } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
-import { removeObject } from "@/lib/r2";
+import { removeObject, putObject } from "@/lib/r2";
+import { scrapeProduct, fetchImage } from "@/lib/scrape";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,14 +31,32 @@ export async function POST(req: NextRequest) {
   await ensureSchema();
   const b = await req.json().catch(() => ({}));
   const url = okUrl(b.url);
-  const title = String(b.title || "").trim().slice(0, 120);
-  if (!title || !url) return NextResponse.json({ error: "Preencha o nome e um link que comece com https://" }, { status: 400 });
+  if (!url) return NextResponse.json({ error: "Cole um link que comece com https://" }, { status: 400 });
   if (b.imageKey && !okKey(b.imageKey)) return NextResponse.json({ error: "Imagem inválida." }, { status: 400 });
+  let title = String(b.title || "").trim().slice(0, 120);
+  let price = String(b.price || "").trim().slice(0, 40);
+  let imageKey = String(b.imageKey || "");
+  // Sem nome ou sem foto: tenta ler do próprio anúncio.
+  if (!title || !imageKey || !price) {
+    try {
+      const s = await scrapeProduct(url);
+      title ||= s.title;
+      price ||= s.price;
+      if (!imageKey && s.image) {
+        try {
+          const img = await fetchImage(s.image);
+          imageKey = `covers/${Date.now()}-${randomBytes(4).toString("hex")}.${img.ext}`;
+          await putObject(imageKey, img.buf, img.type);
+        } catch { imageKey = ""; }
+      }
+    } catch { /* site bloqueou a leitura */ }
+  }
+  if (!title) return NextResponse.json({ error: "Não consegui ler esse anúncio automaticamente (o site bloqueou). Abra \"Preencher à mão\" e digite o nome do produto.", manual: true }, { status: 422 });
   const id = `${Date.now()}-${randomBytes(3).toString("hex")}`;
   const n = Number((await sql`SELECT count(*)::int AS n FROM promos`)[0].n);
   await sql`INSERT INTO promos (id, title, price, url, image_key, pos)
-    VALUES (${id}, ${title}, ${String(b.price || "").slice(0, 40)}, ${url}, ${b.imageKey || ""}, ${n})`;
-  return NextResponse.json({ ok: true, id });
+    VALUES (${id}, ${title}, ${price}, ${url}, ${imageKey}, ${n})`;
+  return NextResponse.json({ ok: true, id, title, price, image: !!imageKey });
 }
 
 /** { order:[ids] } para reordenar, ou { id, active } / { id, title, price, url } para editar. */

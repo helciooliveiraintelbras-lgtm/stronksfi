@@ -26,3 +26,7 @@ export const signedPut = (key: string, contentType: string) =>
   getSignedUrl(s3(), new PutObjectCommand({ Bucket: Bucket(), Key: key, ContentType: contentType }), { expiresIn: 900 });
 
 export const removeObject = (key: string) => s3().send(new DeleteObjectCommand({ Bucket: Bucket(), Key: key }));
+
+/** Grava um arquivo pequeno direto do servidor (ex.: foto de um anúncio). */
+export const putObject = (key: string, body: Uint8Array, contentType: string) =>
+  s3().send(new PutObjectCommand({ Bucket: Bucket(), Key: key, Body: body, ContentType: contentType }));
