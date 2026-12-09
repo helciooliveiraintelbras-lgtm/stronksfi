@@ -126,12 +126,13 @@ section.block{padding:70px 0}
 
 .offer{background:var(--grad);color:#fff;border-radius:40px;padding:50px 28px;text-align:center;position:relative;overflow:hidden;max-width:880px;margin:0 auto}
 .offer::before{content:'';position:absolute;width:420px;height:420px;border-radius:50%;background:rgba(255,255,255,.08);right:-140px;top:-160px}
-.offer img{width:78px;height:78px;margin-bottom:6px;position:relative}
+.offer img{display:block;width:78px;height:78px;margin:0 auto 14px;position:relative}
 .ia{font-weight:800;color:#FFD1F0}
+.offer .badge{display:inline-block;position:relative;background:#fff;color:var(--g4);font-weight:800;font-size:13px;letter-spacing:.12em;text-transform:uppercase;padding:8px 16px;border-radius:999px;margin-bottom:14px}
 .offer .lbl{font-size:13px;letter-spacing:.35em;text-transform:uppercase;font-weight:700;opacity:.9}
 .price{font-size:clamp(56px,10vw,84px);font-weight:800;letter-spacing:-.03em;line-height:1;margin:10px 0 6px;position:relative}
 .price small{font-size:.38em;vertical-align:top;margin-right:6px;font-weight:700}
-.offer .once{opacity:.9;margin-bottom:24px;position:relative}
+.offer .once{opacity:.95;margin:0 auto 24px;position:relative;max-width:360px;line-height:1.5}
 .offer .btn{background:#fff;color:var(--g4);box-shadow:0 14px 30px -12px rgba(0,0,0,.35);position:relative}
 .offer .safe{display:flex;justify-content:center;gap:8px;align-items:center;font-size:13px;font-weight:600;margin-top:16px;opacity:.9;position:relative}
 
@@ -226,7 +227,7 @@ footer a{color:var(--g4);font-weight:600}
   <div class="wrap">
     <div class="sec-title reveal"><span class="kicker">Simples assim</span><h2>Como <span class="h-grad">funciona</span></h2></div>
     <div class="cards">
-      <div class="card reveal"><span class="n">1</span><h4>Garanta o acesso</h4><p>Pagamento único de R$ 9,90 no Kirvano, por Pix ou cartão.</p></div>
+      <div class="card reveal"><span class="n">1</span><h4>Garanta o acesso</h4><p>Pagamento único de R$ 27, sem mensalidade, no Kirvano, por Pix ou cartão.</p></div>
       <div class="card reveal"><span class="n">2</span><h4>Entre com seu e-mail</h4><p>Em stronksfi.com.br/entrar, digite o e-mail da compra e o código que chega na sua caixa de entrada. Sem senha para decorar.</p></div>
       <div class="card reveal"><span class="n">3</span><h4>Dá o play</h4><p>A playlist abre no navegador do celular ou do computador e fica conectada por 30 dias em cada aparelho.</p></div>
     </div>
@@ -249,9 +250,10 @@ footer a{color:var(--g4);font-weight:600}
   <div class="wrap">
     <div class="offer reveal">
       <img src="/media/logo-stencil.png" alt="">
+      <div class="badge">Acesso vitalício</div>
       <div class="lbl">Acesso à Playlist <b class="ia">IA</b></div>
-      <div class="price"><small>R$</small>9,90</div>
-      <div class="once">Pagamento único · Pix ou cartão</div>
+      <div class="price"><small>R$</small>27</div>
+      <div class="once">Pagamento único, sem mensalidade, acesso vitalício ao player · Pix ou cartão</div>
       <a class="btn" href="https://pay.kirvano.com/d1f06672-d730-42a4-a4b9-29debb3d6fb9">Quero acessar a PlaylistIA
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       <div class="safe"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Pagamento seguro pelo Kirvano</div>
@@ -266,6 +268,7 @@ footer a{color:var(--g4);font-weight:600}
     <details><summary>Preciso instalar algum aplicativo?</summary><p>Não. O player abre no navegador do celular ou do computador.</p></details>
     <details><summary>O código não chegou. E agora?</summary><p>Confira a caixa de spam e as promoções. Se ainda assim não chegar, espere um minuto e peça um código novo. Use sempre o e-mail da compra.</p></details>
     <details><summary>Dá para deixar o player como um app no celular?</summary><p>Dá. No Android, abra o player no Chrome, toque nos três pontinhos ⋮ e em <b>Instalar e criar atalho</b>. No iPhone, abra no Safari, toque em Compartilhar (quadrado com seta para cima) e em <b>Adicionar à Tela de Início</b>. O ícone StronksFi fica na sua tela inicial e abre direto no play.</p></details>
+    <details><summary>O acesso é vitalício mesmo?</summary><p>Sim. É pagamento único, sem mensalidade, com acesso vitalício ao player. Você entra quando quiser com o seu e-mail de compra, e as músicas novas que forem adicionadas à playlist ficam disponíveis para você sem pagar de novo.</p></details>
     <details><summary>Posso usar em mais de um aparelho?</summary><p>Pode. Em cada aparelho você entra com o seu e-mail e o código. O acesso é pessoal: não compartilhe seu e-mail de compra.</p></details>
     <details><summary>Já comprei pelo link antigo. Perdi o acesso?</summary><p>Não. Entre em stronksfi.com.br/entrar com o e-mail da compra. Se pedir, confirme os 4 últimos números do celular usado no pagamento.</p></details>
   </div>
