@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1a0f0a">
+<meta name="theme-color" content="#3a3270">
 <title>StronksFi</title>
 <link rel="icon" href="/media/logo-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -156,6 +156,43 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;border:0;border-radiu
 .toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;
   background:#fff;color:#1a0f0a;padding:10px 16px;border-radius:999px;font-size:14px;font-weight:600;max-width:90vw;text-align:center}
 @media (prefers-reduced-motion:reduce){.card,.sheet,.bg img{transition:none}.playing .card.center .reel{animation:none}}
+
+/* ===== visual roxo em vidro (StronksFi) ===== */
+:root{--base:#1d1940;--warm:#F3B8FF;--hot:#C04BEF;--edge:rgba(255,255,255,.28);--glass:rgba(255,255,255,.12);--muted:rgba(255,255,255,.7)}
+html,body{background:var(--base)}
+.bg{background:radial-gradient(80% 55% at 80% 0%,#8a80c4 0%,transparent 70%),radial-gradient(70% 50% at 0% 70%,#15123a 0%,transparent 70%),linear-gradient(180deg,#6f66a8 0%,#4a4386 40%,#2b2560 75%,#241f52 100%)}
+.bg img.on{opacity:.28;mix-blend-mode:soft-light}
+.bg::after{background:linear-gradient(180deg,transparent 60%,rgba(20,16,50,.45))}
+header{justify-content:flex-end}
+.brand{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:clamp(18px,6vh,60px)}
+.brand .logo{gap:10px;opacity:.92}
+.brand .logo img{width:40px;height:40px;border-radius:11px;box-shadow:0 8px 20px rgba(20,10,60,.4)}
+.word{font-size:24px;color:#fff}
+.word b{font-weight:800;font-style:italic;background:linear-gradient(90deg,#FF6FB5,#B14BFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.count{color:rgba(255,255,255,.75)}
+.pill{background:rgba(255,255,255,.14)}
+.pub{background:linear-gradient(90deg,#FF6FB5,#B14BFF);color:#fff}
+.stage{margin-top:clamp(16px,4vh,40px);perspective:1100px}
+.card{padding:8px;border-radius:26px;background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.12));border:1px solid rgba(255,255,255,.42);
+  box-shadow:0 26px 50px rgba(15,10,50,.45),inset 0 1px 0 rgba(255,255,255,.4);
+  transform:translateX(-50%) translateX(var(--x,0%)) rotateY(var(--ry,0deg)) scale(var(--s,1))}
+.card::after{background:#1d1940}
+.art{border-radius:19px;background-color:#3a3270}
+.cap .t{font-weight:600}
+.cap .a{color:rgba(255,255,255,.72)}
+.hint span{color:#5b2bd1}
+.tag{margin:4px 0 0;font-size:15px;color:rgba(255,255,255,.85);max-width:90vw}
+.pos{color:rgba(255,255,255,.6)}
+.bar-in{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.1));border:1px solid rgba(255,255,255,.36);
+  box-shadow:0 18px 50px rgba(15,10,50,.5),inset 0 1px 0 rgba(255,255,255,.3)}
+.mini{background:rgba(22,20,58,.82);border-radius:14px}
+.thumb{background:linear-gradient(150deg,#FF6FB5,#7B2FF7) center/cover}
+.ib[aria-pressed=true]{color:#F3B8FF;background:rgba(243,184,255,.16)}
+.row.on .t{color:#F3B8FF}
+.sheet-in{background:rgba(36,30,82,.9)}
+.sort option{background:#2b2560}
+.toast{color:#3a1380}
+@media (max-width:700px){#play{color:#5b2bd1}}
 </style>
 </head>
 <body>
@@ -163,17 +200,6 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;border:0;border-radiu
 
 <div class="app" id="app">
   <header>
-    <div class="logo">
-      <svg viewBox="0 0 64 64" aria-hidden="true">
-        <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset=".55" stop-color="#ff5a36"/><stop offset="1" stop-color="#c2185b"/></linearGradient></defs>
-        <rect width="64" height="64" rx="16" fill="url(#lg)"/>
-        <g fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-          <circle class="reel" cx="21" cy="26" r="9"/><circle class="reel" cx="43" cy="26" r="9"/>
-          <path d="M10 47h8l3-5 4 9 4-14 4 12 3-7 3 5h15"/></g>
-        <circle cx="21" cy="26" r="3" fill="#fff"/><circle cx="43" cy="26" r="3" fill="#fff"/>
-      </svg>
-      <div><div class="word">Stronks<b>Fi</b></div><div class="count" id="count">0 músicas</div></div>
-    </div>
     <div class="acts">
     <button class="pill pub" id="pub" hidden></button>
     <button class="pill" id="instB" aria-label="Instalar na tela inicial">📲 Instalar</button>
@@ -181,9 +207,14 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;border:0;border-radiu
     <input id="files" type="file" hidden>
     </div>
   </header>
+  <div class="brand">
+    <div class="logo"><img src="/media/logo-icon.png" alt="" width="40" height="40"><div class="word">Stronks<b>Fi</b></div></div>
+    <div class="count" id="count">0 músicas</div>
+  </div>
 
   <section class="stage" id="stage" aria-label="Capas"></section>
   <div class="under">
+    <p class="tag">Sua PlaylistIA para ouvir no carro, no fone e onde quiser</p>
     <span class="pos" id="pos"></span>
     <span id="cta" hidden></span>
     <p class="note" id="pubNote" hidden></p>
@@ -276,12 +307,12 @@ function buildStage(){
   if(!tracks.length)view=2;
   position();
 }
-const XS=[0,66,112,146,170],SS=[1,.84,.7,.6,.5],DIM=[0,.22,.42,.58,.7];
+const XS=[0,62,104,136,160],SS=[1,.86,.74,.64,.56],DIM=[0,.12,.26,.4,.55];
 function position(){
   const n=$('stage').children.length;
   [...$('stage').children].forEach(el=>{
     const d=+el.dataset.i-view,a=Math.min(Math.abs(d),4),s=Math.sign(d);
-    el.style.setProperty('--x',s*XS[a]+'%');el.style.setProperty('--s',SS[a]);
+    el.style.setProperty('--x',s*XS[a]+'%');el.style.setProperty('--s',SS[a]);el.style.setProperty('--ry',(-s*Math.min(a,2)*14)+'deg');
     el.style.setProperty('--z',10-a);el.style.setProperty('--dim',DIM[a]);el.style.setProperty('--o',Math.abs(d)>3?0:1);
     el.classList.toggle('center',d===0);el.classList.toggle('far',Math.abs(d)>3);
     el.classList.toggle('idle',d===0&&tracks.length>0&&(view!==cur||audio.paused));
@@ -295,7 +326,7 @@ function go(i){const n=$('stage').children.length;if(!n)return;view=Math.max(0,M
 /* ---------- reprodução ---------- */
 function renderNow(){
   const t=tracks[cur];
-  document.documentElement.style.setProperty('--c',t?col(t):'#e0892b');
+  
   const img=$('bgImg');
   if(t&&t.cover){img.src=t.cover;img.classList.add('on')}else{img.classList.remove('on');img.removeAttribute('src')}
   const th=$('thumb');th.style.backgroundImage=t&&t.cover?`url(${t.cover})`:'';th.style.background=t&&!t.cover?`linear-gradient(150deg,${col(t)},#000)`:'';
