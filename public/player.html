@@ -5,7 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1a0f0a">
 <title>StronksFi</title>
-<link rel="icon" href="/icon.svg">
+<link rel="icon" href="/media/logo-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/media/logo-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="StronksFi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 /* VOICE: player de bolso, quente e noturno, vidro sobre luz de capa
    IDEA: um deck de fitas que virou tela digital — capas em carrossel, controles em vidro
@@ -170,6 +176,7 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;border:0;border-radiu
     </div>
     <div class="acts">
     <button class="pill pub" id="pub" hidden></button>
+    <button class="pill" id="instB" aria-label="Instalar na tela inicial">📲 Instalar</button>
     <button class="pill" id="logout" aria-label="Sair da conta">Sair</button>
     <input id="files" type="file" hidden>
     </div>
@@ -628,6 +635,74 @@ Promise.all([openDB(),loadShared()]).then(async([d,shared])=>{
 });
 $('logout').onclick=async()=>{try{await fetch('/api/auth/logout',{method:'POST'})}catch(e){}location.replace('/entrar')};
 }
+</script>
+
+<div id="inst" class="inst" hidden role="dialog" aria-modal="true" aria-labelledby="instT">
+  <div class="inst-box">
+    <img src="/media/logo-192.png" alt="" class="inst-ic">
+    <h2 id="instT">Coloque o player na sua tela inicial</h2>
+    <p class="inst-sub">Assim ele abre como um aplicativo, direto no play, sem precisar procurar o link.</p>
+    <div class="inst-tabs" role="tablist">
+      <button type="button" role="tab" data-os="android">Android</button>
+      <button type="button" role="tab" data-os="ios">iPhone</button>
+    </div>
+    <div data-pane="android">
+      <button type="button" class="inst-go" id="instNow" hidden>Instalar agora</button>
+      <ol>
+        <li>Abra este player no <b>Chrome</b>.</li>
+        <li>Toque nos <b>três pontinhos ⋮</b> no canto de cima.</li>
+        <li>Toque em <b>Instalar e criar atalho</b> (em alguns celulares: <b>Adicionar à tela inicial</b>).</li>
+        <li>Confirme em <b>Instalar</b>. Pronto, o ícone StronksFi aparece na tela inicial.</li>
+      </ol>
+    </div>
+    <div data-pane="ios" hidden>
+      <ol>
+        <li>Abra este player no <b>Safari</b>.</li>
+        <li>Toque no botão <b>Compartilhar</b> (quadrado com uma seta para cima).</li>
+        <li>Role as opções para baixo.</li>
+        <li>Toque em <b>Adicionar à Tela de Início</b>.</li>
+        <li>Confira o nome do atalho e toque em <b>Adicionar</b>.</li>
+      </ol>
+    </div>
+    <button type="button" class="inst-ok" id="instOk">Entendi</button>
+  </div>
+</div>
+<style>
+.inst{position:fixed;inset:0;z-index:999;background:rgba(10,4,20,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.inst[hidden]{display:none}
+.inst-box{width:100%;max-width:440px;max-height:92vh;overflow:auto;background:#1c1230;color:#fff;border-radius:26px;padding:26px 22px 20px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.1);font-family:system-ui,-apple-system,sans-serif}
+.inst-ic{width:64px;height:64px;border-radius:16px;display:block;margin:0 auto 12px}
+.inst h2{margin:0;text-align:center;font-size:21px;line-height:1.25}
+.inst-sub{margin:8px 0 18px;text-align:center;color:rgba(255,255,255,.75);font-size:15px;line-height:1.5}
+.inst-tabs{display:flex;gap:8px;background:rgba(255,255,255,.08);padding:4px;border-radius:999px;margin-bottom:14px}
+.inst-tabs button{flex:1;min-height:42px;border:0;border-radius:999px;background:none;color:#fff;font:600 15px system-ui,sans-serif;cursor:pointer}
+.inst-tabs button[aria-selected="true"]{background:linear-gradient(135deg,#D45CFF,#8237F2)}
+.inst ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.5;color:rgba(255,255,255,.92)}
+.inst b{color:#F3B8FF}
+.inst-go,.inst-ok{display:block;width:100%;min-height:50px;border:0;border-radius:999px;font:700 16px system-ui,sans-serif;cursor:pointer;margin-top:16px}
+.inst-go{background:linear-gradient(135deg,#D45CFF,#8237F2);color:#fff;margin:0 0 14px}
+.inst-ok{background:#fff;color:#3A1380}
+</style>
+<script>
+(function(){
+  var box=document.getElementById('inst'),btn=document.getElementById('instB'),now=document.getElementById('instNow'),deferred=null;
+  var standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  var ua=navigator.userAgent,isIOS=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),isMobile=isIOS||/Android/.test(ua);
+  function pick(os){box.querySelectorAll('[data-os]').forEach(function(b){b.setAttribute('aria-selected',b.dataset.os===os)});
+    box.querySelectorAll('[data-pane]').forEach(function(p){p.hidden=p.dataset.pane!==os})}
+  function open(){pick(isIOS?'ios':'android');box.hidden=false}
+  function close(){box.hidden=true;try{localStorage.setItem('sf_inst_seen','1')}catch(e){}}
+  box.querySelectorAll('[data-os]').forEach(function(b){b.onclick=function(){pick(b.dataset.os)}});
+  document.getElementById('instOk').onclick=close;
+  box.addEventListener('click',function(e){if(e.target===box)close()});
+  btn.onclick=open;
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;now.hidden=false});
+  now.onclick=function(){if(!deferred)return;deferred.prompt();deferred.userChoice.then(function(){deferred=null;now.hidden=true;close()})};
+  window.addEventListener('appinstalled',function(){btn.hidden=true;close()});
+  if(standalone){btn.hidden=true;return}
+  var seen=false;try{seen=localStorage.getItem('sf_inst_seen')==='1'}catch(e){}
+  if(isMobile&&!seen)setTimeout(open,1200);
+})();
 </script>
 </body>
 </html>
