@@ -125,6 +125,8 @@ td button{min-height:36px;padding:0 12px;font-size:13px}
           <p class="m">Use só se o site bloquear a leitura automática ou se quiser trocar o nome, o preço ou a foto.</p>
           <input id="prTitle" placeholder="Nome do produto" maxlength="120">
           <input id="prPrice" placeholder="Preço (ex.: R$ 89,90)" maxlength="40">
+          <input id="prCat" placeholder="Categoria (ex.: Áudio, Carro) — se vazio, é escolhida sozinha" maxlength="40" list="prCats">
+          <datalist id="prCats"></datalist>
           <label class="m">Foto do produto<br><input id="prImg" type="file" accept="image/jpeg,image/png,image/webp"></label>
           </div></details>
         <div class="row"><button class="pri" id="prAdd">Adicionar</button><span class="msg" id="prMsg" role="status"></span></div>
@@ -227,9 +229,10 @@ $('csvFile').onchange=async e=>{const f=e.target.files[0];if(f)$('csv').value=aw
 let promos=[];
 async function loadPromos(){try{promos=(await api('/api/admin/promos')).promos;renderPromos()}catch(e){$('prMsg').textContent=e.message}}
 function renderPromos(){
+  $('prCats').innerHTML=[...new Set(promos.map(p=>p.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
   $('prList').innerHTML=promos.length?promos.map((p,i)=>`<li class="song"><span class="n">${i+1}</span>
     <div class="thumb" style="${p.image_key?`background-image:url('/api/promos/img/${encodeURIComponent(p.id)}')`:''}"></div>
-    <div class="info"><span class="tt">${esc(p.title)}${p.price?` · ${esc(p.price)}`:''}</span>
+    <div class="info"><span class="tt">${esc(p.title)}${p.price?` · ${esc(p.price)}`:''}</span><span class="ar">Categoria: ${esc(p.category||'Outros')}</span>
       <span class="ar">${p.active?'<span class="badge active">No ar</span>':'<span class="badge revoked">Pausada</span>'} ${p.views} vistas · ${p.clicks} cliques${p.views?` (${Math.round(p.clicks/p.views*100)}%)`:''}</span>
       <div class="acts"><button data-pact="${i}">${p.active?'Pausar':'Ativar'}</button><button data-pmv="${i}" data-d="-1" ${i?'':'disabled'}>↑</button><button data-pmv="${i}" data-d="1" ${i<promos.length-1?'':'disabled'}>↓</button>
       <button data-ped="${i}">Editar</button><a href="${esc(p.url)}" target="_blank" rel="noopener"><button>Testar link</button></a><button class="danger" data-pdel="${i}">Excluir</button></div></div></li>`).join(''):'<li class="m">Nenhuma indicação ainda.</li>'}
@@ -238,16 +241,16 @@ $('prAdd').onclick=async()=>{const title=$('prTitle').value.trim(),url=$('prUrl'
   $('prAdd').disabled=true;$('prMsg').textContent=title?'Salvando…':'Lendo o anúncio…';
   try{let imageKey='';const f=$('prImg').files[0];
     if(f){if(!['image/jpeg','image/png','image/webp'].includes(f.type))throw new Error('Use foto JPG, PNG ou WEBP.');imageKey=await putFile('cover',f,f.type)}
-    const r=await api('/api/admin/promos',{method:'POST',body:JSON.stringify({title,url,price:$('prPrice').value.trim(),imageKey})});
-    $('prTitle').value=$('prUrl').value=$('prPrice').value='';$('prImg').value='';$('prManual').open=false;
-    $('prMsg').textContent=`Adicionada: ${r.title}${r.price?' · '+r.price:''}${r.image?'':' (sem foto: use Editar se quiser trocar)'}`;await loadPromos()}
+    const r=await api('/api/admin/promos',{method:'POST',body:JSON.stringify({title,url,price:$('prPrice').value.trim(),category:$('prCat').value.trim(),imageKey})});
+    $('prTitle').value=$('prUrl').value=$('prPrice').value=$('prCat').value='';$('prImg').value='';$('prManual').open=false;
+    $('prMsg').textContent=`Adicionada: ${r.title}${r.price?' · '+r.price:''} · categoria ${r.category}${r.image?'':' (sem foto: use Editar se quiser trocar)'}`;await loadPromos()}
   catch(e){$('prMsg').textContent=e.message;if(/à mão/.test(e.message))$('prManual').open=true}finally{$('prAdd').disabled=false}};
 $('prList').onclick=async e=>{const t=e.target.closest('button');if(!t)return;
   try{
     if(t.dataset.pact){const p=promos[+t.dataset.pact];await api('/api/admin/promos',{method:'PATCH',body:JSON.stringify({id:p.id,active:!p.active})});p.active=!p.active;renderPromos()}
     if(t.dataset.pmv){const i=+t.dataset.pmv,j=i+(+t.dataset.d);[promos[i],promos[j]]=[promos[j],promos[i]];renderPromos();await api('/api/admin/promos',{method:'PATCH',body:JSON.stringify({order:promos.map(p=>p.id)})})}
-    if(t.dataset.ped){const p=promos[+t.dataset.ped];const title=prompt('Nome do produto',p.title);if(title===null)return;const price=prompt('Preço (pode deixar vazio)',p.price);if(price===null)return;const url=prompt('Link de afiliado',p.url);if(url===null)return;
-      await api('/api/admin/promos',{method:'PATCH',body:JSON.stringify({id:p.id,title,price,url})});await loadPromos()}
+    if(t.dataset.ped){const p=promos[+t.dataset.ped];const title=prompt('Nome do produto',p.title);if(title===null)return;const price=prompt('Preço (pode deixar vazio)',p.price);if(price===null)return;const url=prompt('Link de afiliado',p.url);if(url===null)return;const category=prompt('Categoria',p.category||'');if(category===null)return;
+      await api('/api/admin/promos',{method:'PATCH',body:JSON.stringify({id:p.id,title,price,url,category})});await loadPromos()}
     if(t.dataset.pdel){const p=promos[+t.dataset.pdel];if(!confirm(`Excluir "${p.title}"?`))return;await api('/api/admin/promos?id='+encodeURIComponent(p.id),{method:'DELETE'});await loadPromos()}
   }catch(err){alert(err.message)}};
 async function loadStats(){try{const r=await api('/api/admin/stats?days='+$('stDays').value);

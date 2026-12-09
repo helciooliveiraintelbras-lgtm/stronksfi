@@ -56,6 +56,7 @@ export function ensureSchema(): Promise<void> {
         pos int NOT NULL DEFAULT 0,
         created_at timestamptz NOT NULL DEFAULT now()
       )`;
+      await sql`ALTER TABLE promos ADD COLUMN IF NOT EXISTS category text NOT NULL DEFAULT ''`;
       await sql`CREATE TABLE IF NOT EXISTS promo_events (
         id bigserial PRIMARY KEY,
         promo_id text NOT NULL,

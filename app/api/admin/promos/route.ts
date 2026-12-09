@@ -3,7 +3,7 @@ import { randomBytes } from "crypto";
 import { sql, ensureSchema } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
 import { removeObject, putObject } from "@/lib/r2";
-import { scrapeProduct, fetchImage, cleanTitle, cleanPrice } from "@/lib/scrape";
+import { scrapeProduct, fetchImage, cleanTitle, cleanPrice, guessCategory } from "@/lib/scrape";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ function okUrl(u: unknown): string | null {
 export async function GET(req: NextRequest) {
   if (!(await isAdmin(req))) return deny();
   await ensureSchema();
-  const promos = await sql`SELECT p.id, p.title, p.price, p.url, p.image_key, p.active, p.pos,
+  const promos = await sql`SELECT p.id, p.title, p.price, p.url, p.image_key, p.active, p.pos, p.category,
       count(e.*) FILTER (WHERE e.kind='view')::int AS views,
       count(e.*) FILTER (WHERE e.kind='click')::int AS clicks
     FROM promos p LEFT JOIN promo_events e ON e.promo_id = p.id AND e.created_at > now() - interval '30 days'
@@ -36,12 +36,14 @@ export async function POST(req: NextRequest) {
   let title = String(b.title || "").trim().slice(0, 120);
   let price = String(b.price || "").trim().slice(0, 40);
   let imageKey = String(b.imageKey || "");
+  let crumb = "";
   // Sem nome ou sem foto: tenta ler do próprio anúncio.
   if (!title || !imageKey || !price) {
     try {
       const s = await scrapeProduct(url);
       title ||= s.title;
       price ||= s.price;
+      crumb = s.crumb;
       if (!imageKey && s.image) {
         try {
           const img = await fetchImage(s.image);
@@ -56,9 +58,10 @@ export async function POST(req: NextRequest) {
   const n = Number((await sql`SELECT count(*)::int AS n FROM promos`)[0].n);
   title = cleanTitle(title);
   price = cleanPrice(price);
-  await sql`INSERT INTO promos (id, title, price, url, image_key, pos)
-    VALUES (${id}, ${title}, ${price}, ${url}, ${imageKey}, ${n})`;
-  return NextResponse.json({ ok: true, id, title, price, image: !!imageKey });
+  const category = String(b.category || "").trim().slice(0, 40) || guessCategory(title, crumb);
+  await sql`INSERT INTO promos (id, title, price, url, image_key, pos, category)
+    VALUES (${id}, ${title}, ${price}, ${url}, ${imageKey}, ${n}, ${category})`;
+  return NextResponse.json({ ok: true, id, title, price, category, image: !!imageKey });
 }
 
 /** { order:[ids] } para reordenar, ou { id, active } / { id, title, price, url } para editar. */
@@ -72,8 +75,9 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ ok: true });
   }
   const id = String(b.id || "");
+  if (typeof b.category === "string") await sql`UPDATE promos SET category = ${b.category.trim().slice(0, 40)} WHERE id = ${id}`;
   if (typeof b.active === "boolean") await sql`UPDATE promos SET active = ${b.active} WHERE id = ${id}`;
-  if (b.title !== undefined || b.url !== undefined || b.price !== undefined) {
+  if (b.title !== undefined || b.url !== undefined) {
     const url = okUrl(b.url);
     const title = String(b.title || "").trim().slice(0, 120);
     if (!title || !url) return NextResponse.json({ error: "Preencha o nome e um link que comece com https://" }, { status: 400 });

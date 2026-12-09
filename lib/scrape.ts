@@ -34,13 +34,18 @@ function meta(html: string, names: string[]) {
 }
 
 function fromJsonLd(html: string) {
-  const out: { name?: string; image?: string; price?: string; currency?: string } = {};
+  const out: { name?: string; image?: string; price?: string; currency?: string; crumb?: string } = {};
   const blocks = html.match(/<script[^>]+application\/ld\+json[^>]*>[\s\S]*?<\/script>/gi) || [];
   const visit = (o: any): void => {
     if (!o || typeof o !== "object") return;
     if (Array.isArray(o)) return o.forEach(visit);
     const t = [].concat(o["@type"] || []).join(" ");
+    if (/BreadcrumbList/i.test(t) && Array.isArray(o.itemListElement) && !out.crumb) {
+      const names = o.itemListElement.map((x: any) => x?.name || x?.item?.name).filter(Boolean);
+      out.crumb = names.slice(0, 3).join(" > ");
+    }
     if (/Product/i.test(t)) {
+      if (typeof o.category === "string" && !out.crumb) out.crumb = o.category;
       out.name ||= o.name;
       const img = Array.isArray(o.image) ? o.image[0] : o.image;
       out.image ||= typeof img === "string" ? img : img?.url;
@@ -61,7 +66,7 @@ function fmtPrice(p: string, cur?: string) {
   return "R$ " + n.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
-export type Scraped = { title: string; price: string; image: string; final: string };
+export type Scraped = { title: string; price: string; image: string; final: string; crumb: string };
 
 export async function scrapeProduct(url: string): Promise<Scraped> {
   const { buf, final } = await get(url, "text/html,application/xhtml+xml", 4_000_000);
@@ -74,7 +79,7 @@ export async function scrapeProduct(url: string): Promise<Scraped> {
   const price = rawPrice ? fmtPrice(rawPrice, ld.currency || meta(html, ["product:price:currency", "og:price:currency"]) || "BRL") : "";
   let image = ld.image || meta(html, ["og:image:secure_url", "og:image", "twitter:image"]);
   try { image = image ? new URL(image, final).toString() : ""; } catch { image = ""; }
-  return { title, price, image, final };
+  return { title, price, image, final, crumb: ld.crumb || "" };
 }
 
 /** Baixa a foto do anúncio (até 3 MB) para guardar no R2. */
@@ -94,4 +99,22 @@ export function cleanTitle(t: string) {
 export function cleanPrice(p: string) {
   const v = String(p || "").trim().slice(0, 40);
   return /^\d/.test(v) ? "R$ " + v : v;
+}
+
+const CATS: [string, RegExp][] = [
+  ["Áudio", /\b(fone|headset|headphone|earbud|airdots|caixa de som|caixinha|soundbar|subwoofer|alto[- ]?falante|amplificador|microfone|jbl|bluetooth speaker)\b/i],
+  ["Carro", /\b(carro|veicular|automotiv|autom[óo]vel|moto|volante|painel|retrovisor|pneu|som automotivo|transmissor fm|aromatizante)\b/i],
+  ["Celular e acessórios", /\b(celular|smartphone|iphone|galaxy|xiaomi|redmi|carregador|cabo usb|cabo tipo|power ?bank|capinha|capa para|pel[íi]cula|suporte)\b/i],
+  ["Informática", /\b(notebook|teclado|mouse|monitor|pendrive|ssd|hd externo|webcam|roteador)\b/i],
+  ["Casa e cozinha", /\b(caneca|x[íi]cara|copo|garrafa|t[ée]rmica|panela|cozinha|lumin[áa]ria|abajur|decora|almofada|toalha|len[çc]ol)\b/i],
+  ["Moda", /\b(camiseta|camisa|bon[ée]|t[êe]nis|bermuda|cal[çc]a|jaqueta|moletom|vestido|rel[óo]gio|[óo]culos|bolsa|mochila|carteira)\b/i],
+  ["Beleza e cuidados", /\b(perfume|shampoo|creme|maquiagem|barbeador|secador|chapinha|skincare)\b/i],
+  ["Fitness", /\b(academia|halter|whey|creatina|treino|corrida|bicicleta|yoga)\b/i],
+];
+/** Categoria curta para a loja: pelo nome do produto; senão pelo caminho da loja (breadcrumb). */
+export function guessCategory(title: string, crumb = "") {
+  for (const [c, re] of CATS) if (re.test(title)) return c;
+  for (const [c, re] of CATS) if (re.test(crumb)) return c;
+  const last = crumb.split(">").map((x) => x.trim()).filter(Boolean)[0];
+  return last && last.length <= 24 && !/^(home|in[íi]cio|mercado livre|amazon)/i.test(last) ? last : "Outros";
 }
