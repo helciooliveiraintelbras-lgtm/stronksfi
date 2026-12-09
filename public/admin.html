@@ -43,6 +43,17 @@ td button{min-height:36px;padding:0 12px;font-size:13px}
 .active{background:#1f4d2b;color:#a6f0b8}.blocked{background:#5a1a14;color:#ffb3a3}.revoked{background:#4d3a12;color:#ffd99a}
 .thumb{width:40px;height:40px;border-radius:8px;background:#3a2418 center/cover}
 .msg{font-size:14px;color:var(--warm);min-height:1em}
+.songs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.song{display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.04);border:1px solid var(--edge);border-radius:14px;padding:10px}
+.song .ck2{width:22px;height:22px;margin-top:9px;flex:none;accent-color:#ff8a3d}
+.song .info{flex:1;display:flex;flex-direction:column;gap:6px}
+.song .tt{font-weight:600;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.song .ar{color:var(--muted);font-size:13px}
+.song .acts{display:flex;flex-wrap:wrap;gap:6px}
+.song .acts button{min-height:38px;padding:0 12px;font-size:13px}
+.song .n{color:var(--muted);font-size:12px;min-width:26px;margin-top:12px;text-align:right}
+.ck{display:flex;align-items:center;gap:8px;min-height:44px}
+.ck input{width:20px;height:20px;accent-color:#ff8a3d}
 .login{max-width:380px;margin:12vh auto 0}
 [hidden]{display:none!important}
 </style>
@@ -106,7 +117,14 @@ td button{min-height:36px;padding:0 12px;font-size:13px}
       </section>
       <section>
         <h2 id="songsTitle">Músicas</h2>
-        <div class="table"><table><thead><tr><th></th><th>Título</th><th>Artista</th><th></th></tr></thead><tbody id="songs"></tbody></table></div>
+        <div class="row"><input class="grow" id="sq" placeholder="Buscar música" aria-label="Buscar música"></div>
+        <div class="row" id="bulk">
+          <label class="ck"><input type="checkbox" id="selAll"> Selecionar todas</label>
+          <button class="danger" id="delSel" disabled>Excluir selecionadas</button>
+          <button id="sortAZ">Ordenar A–Z</button>
+        </div>
+        <span class="msg" id="songMsg" role="status"></span>
+        <ul class="songs" id="songs"></ul>
       </section>
     </div>
   </div>
@@ -157,26 +175,49 @@ $('importBtn').onclick=async()=>{$('importMsg').textContent='Importando…';
     $('importMsg').textContent=`${r.added} novos, ${r.already} já estavam na lista, ${r.skipped} linhas de vendas não pagas ignoradas.`;$('csv').value='';loadBuyers()}catch(err){$('importMsg').textContent=err.message}};
 
 /* ---------- músicas ---------- */
-let songs=[];
-async function loadSongs(){const j=await api('/api/admin/tracks');songs=j.tracks;renderSongs()}
+let songs=[];const sel=new Set();
+async function loadSongs(){const j=await api('/api/admin/tracks');songs=j.tracks;for(const id of [...sel])if(!songs.some(t=>t.id===id))sel.delete(id);renderSongs()}
+const saveOrder=()=>api('/api/admin/tracks',{method:'PATCH',body:JSON.stringify({order:songs.map(s=>s.id)})});
 function renderSongs(){
   $('songsTitle').textContent=`Músicas (${songs.length})`;
-  $('songs').innerHTML=songs.length?songs.map((t,i)=>`<tr><td><div class="thumb" style="${t.cover_key?`background-image:url('/api/media/${encodeURIComponent(t.id)}?k=cover')`:''}"></div></td>
-    <td>${esc(t.title)}</td><td>${esc(t.artist)}</td><td><div class="row">
-    <button data-mv="${i}" data-d="-1" ${i===0?'disabled':''} aria-label="Subir">↑</button>
-    <button data-mv="${i}" data-d="1" ${i===songs.length-1?'disabled':''} aria-label="Descer">↓</button>
-    <button data-ed="${i}">Renomear</button>
-    <button class="danger" data-del="${i}">Excluir</button></div></td></tr>`).join(''):'<tr><td colspan="4" class="m">Nenhuma música ainda.</td></tr>';
+  const q=$('sq').value.trim().toLowerCase();
+  const rows=songs.map((t,i)=>[t,i]).filter(([t])=>!q||(t.title+' '+t.artist).toLowerCase().includes(q));
+  $('songs').innerHTML=rows.length?rows.map(([t,i])=>`<li class="song">
+    <input type="checkbox" class="ck2" data-ck="${esc(t.id)}" ${sel.has(t.id)?'checked':''} aria-label="Selecionar ${esc(t.title)}">
+    <span class="n">${i+1}</span>
+    <div class="thumb" style="${t.cover_key?`background-image:url('/api/media/${encodeURIComponent(t.id)}?k=cover')`:''}"></div>
+    <div class="info"><span class="tt">${esc(t.title)}</span>${t.artist?`<span class="ar">${esc(t.artist)}</span>`:''}
+      <div class="acts">
+        <button data-top="${i}" ${i===0?'disabled':''}>Topo</button>
+        <button data-mv="${i}" data-d="-1" ${i===0?'disabled':''} aria-label="Subir">↑</button>
+        <button data-mv="${i}" data-d="1" ${i===songs.length-1?'disabled':''} aria-label="Descer">↓</button>
+        <button data-ed="${i}">Renomear</button>
+        <button class="danger" data-del="${i}">Excluir</button>
+      </div></div></li>`).join(''):'<li class="m">Nenhuma música.</li>';
+  $('delSel').disabled=!sel.size;$('delSel').textContent=sel.size?`Excluir selecionadas (${sel.size})`:'Excluir selecionadas';
+  $('selAll').checked=rows.length>0&&rows.every(([t])=>sel.has(t.id));
 }
+$('sq').oninput=renderSongs;
+$('songs').addEventListener('change',e=>{const c=e.target.closest('[data-ck]');if(!c)return;c.checked?sel.add(c.dataset.ck):sel.delete(c.dataset.ck);renderSongs()});
+$('selAll').onchange=e=>{const q=$('sq').value.trim().toLowerCase();
+  songs.filter(t=>!q||(t.title+' '+t.artist).toLowerCase().includes(q)).forEach(t=>e.target.checked?sel.add(t.id):sel.delete(t.id));renderSongs()};
+$('delSel').onclick=async()=>{const ids=[...sel];if(!ids.length||!confirm(`Excluir ${ids.length} ${ids.length===1?'música':'músicas'}? Não dá para desfazer.`))return;
+  $('delSel').disabled=true;let done=0;
+  for(const id of ids){$('songMsg').textContent=`Excluindo ${++done} de ${ids.length}…`;
+    try{await api('/api/admin/tracks?id='+encodeURIComponent(id),{method:'DELETE'});sel.delete(id)}catch(err){if(err.message==='login')return}}
+  $('songMsg').textContent=`${done} ${done===1?'música excluída':'músicas excluídas'}.`;await loadSongs()};
+$('sortAZ').onclick=async()=>{if(!confirm('Ordenar todas as músicas de A a Z pelo título?'))return;
+  songs.sort((a,b)=>a.title.localeCompare(b.title,'pt-BR',{sensitivity:'base'}));renderSongs();
+  try{await saveOrder();$('songMsg').textContent='Ordem salva.'}catch(err){alert(err.message)}};
 $('songs').onclick=async e=>{
-  const mv=e.target.closest('[data-mv]'),del=e.target.closest('[data-del]'),ed=e.target.closest('[data-ed]');
+  const mv=e.target.closest('[data-mv]'),del=e.target.closest('[data-del]'),ed=e.target.closest('[data-ed]'),top=e.target.closest('[data-top]');
   try{
-    if(mv){const i=+mv.dataset.mv,j=i+(+mv.dataset.d);[songs[i],songs[j]]=[songs[j],songs[i]];renderSongs();
-      await api('/api/admin/tracks',{method:'PATCH',body:JSON.stringify({order:songs.map(s=>s.id)})})}
+    if(top){const i=+top.dataset.top;songs.unshift(...songs.splice(i,1));renderSongs();await saveOrder()}
+    if(mv){const i=+mv.dataset.mv,j=i+(+mv.dataset.d);[songs[i],songs[j]]=[songs[j],songs[i]];renderSongs();await saveOrder()}
     if(ed){const t=songs[+ed.dataset.ed];const title=prompt('Título',t.title);if(title===null)return;const artist=prompt('Artista',t.artist);if(artist===null)return;
       await api('/api/admin/tracks',{method:'PATCH',body:JSON.stringify({id:t.id,title,artist})});t.title=title;t.artist=artist;renderSongs()}
     if(del){const t=songs[+del.dataset.del];if(!confirm(`Excluir "${t.title}"?`))return;
-      await api('/api/admin/tracks?id='+encodeURIComponent(t.id),{method:'DELETE'});await loadSongs()}
+      await api('/api/admin/tracks?id='+encodeURIComponent(t.id),{method:'DELETE'});sel.delete(t.id);await loadSongs()}
   }catch(err){alert(err.message)}
 };
 function dataUrlToBlob(u){const i=u.indexOf(','),mime=(/^data:([^;,]+)/.exec(u)||[,'image/jpeg'])[1];const s=atob(u.slice(i+1));const a=new Uint8Array(s.length);for(let k=0;k<s.length;k++)a[k]=s.charCodeAt(k);return new Blob([a],{type:mime})}

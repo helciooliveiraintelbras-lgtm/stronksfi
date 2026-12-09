@@ -40,7 +40,9 @@ export async function PATCH(req: NextRequest) {
   if (!(await isAdmin(req))) return deny();
   const b = await req.json().catch(() => ({}));
   if (Array.isArray(b.order)) {
-    for (let i = 0; i < b.order.length; i++) await sql`UPDATE tracks SET pos = ${i} WHERE id = ${String(b.order[i])}`;
+    const ids = b.order.map((x: unknown) => String(x)).slice(0, 5000);
+    await sql`UPDATE tracks SET pos = o.ord - 1
+      FROM unnest(${ids}::text[]) WITH ORDINALITY AS o(id, ord) WHERE tracks.id = o.id`;
   } else if (b.id) {
     await sql`UPDATE tracks SET title = ${String(b.title ?? "").slice(0, 200)}, artist = ${String(b.artist ?? "").slice(0, 200)} WHERE id = ${String(b.id)}`;
   }
