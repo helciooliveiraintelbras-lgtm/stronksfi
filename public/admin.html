@@ -77,6 +77,7 @@ td button{min-height:36px;padding:0 12px;font-size:13px}
         <button class="tab" role="tab" aria-selected="true" data-tab="buyers">Compradores</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="songs">Músicas</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="promos">Indicações</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="preview">Prévia</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="stats">Acessos</button>
         <button class="tab" id="out">Sair</button>
       </div>
@@ -112,6 +113,21 @@ td button{min-height:36px;padding:0 12px;font-size:13px}
         <textarea id="csv" aria-label="Lista para importar"></textarea>
         <div class="row"><input type="file" id="csvFile" accept=".csv,.txt" aria-label="Arquivo CSV"><button id="importBtn">Importar</button></div>
         <span class="msg" id="importMsg" role="status"></span>
+      </section>
+    </div>
+
+    <div id="tab-preview" hidden style="display:flex;flex-direction:column;gap:18px">
+      <section>
+        <h2>Prévia pública do player</h2>
+        <p class="m">Link aberto para quem ainda não comprou: um tutorial que roda sozinho, toca trechos de 30 segundos das músicas que você marcar aqui, troca de música, mostra a loja de indicações e como instalar o atalho.</p>
+        <div class="row"><input id="pvLink" class="grow" readonly value="https://stronksfi.com.br/previa"><button id="pvCopy">Copiar link</button><a href="/previa" target="_blank" rel="noopener"><button>Abrir prévia</button></a></div>
+        <p class="m" id="pvMsg" role="status"></p>
+      </section>
+      <section>
+        <h2>Músicas da prévia</h2>
+        <p class="m">Marque até 6. A prévia toca só os primeiros 30 segundos de cada uma. Para subir uma música nova, use a aba Músicas e depois marque aqui.</p>
+        <input id="pvSearch" placeholder="Buscar música">
+        <ul class="songs" id="pvList"></ul>
       </section>
     </div>
 
@@ -198,7 +214,7 @@ $('loginForm').onsubmit=async e=>{e.preventDefault();$('loginMsg').textContent='
 $('out').onclick=async()=>{await fetch('/api/admin/login',{method:'DELETE'});showLogin()};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));
-  $('tab-buyers').hidden=b.dataset.tab!=='buyers';$('tab-songs').hidden=b.dataset.tab!=='songs';$('tab-stats').hidden=b.dataset.tab!=='stats';$('tab-promos').hidden=b.dataset.tab!=='promos';if(b.dataset.tab==='promos')loadPromos();if(b.dataset.tab==='stats')loadStats()});
+  $('tab-buyers').hidden=b.dataset.tab!=='buyers';$('tab-songs').hidden=b.dataset.tab!=='songs';$('tab-stats').hidden=b.dataset.tab!=='stats';$('tab-promos').hidden=b.dataset.tab!=='promos';$('tab-preview').hidden=b.dataset.tab!=='preview';if(b.dataset.tab==='preview')loadPv();if(b.dataset.tab==='promos')loadPromos();if(b.dataset.tab==='stats')loadStats()});
 
 /* ---------- compradores ---------- */
 let buyers=[];
@@ -226,6 +242,18 @@ $('buyers').onclick=async e=>{const b=e.target.closest('[data-act]');if(!b)retur
 $('addForm').onsubmit=async e=>{e.preventDefault();$('addMsg').textContent='';
   try{await api('/api/admin/buyers',{method:'POST',body:JSON.stringify({email:$('addEmail').value,action:'add'})});$('addMsg').textContent='Acesso liberado.';$('addEmail').value='';loadBuyers()}catch(err){$('addMsg').textContent=err.message}};
 $('csvFile').onchange=async e=>{const f=e.target.files[0];if(f)$('csv').value=await f.text()};
+let pvTracks=[];
+async function loadPv(){try{pvTracks=(await api('/api/admin/tracks')).tracks;renderPv()}catch(e){$('pvMsg').textContent=e.message}}
+function renderPv(){const q=($('pvSearch').value||'').toLowerCase();const n=pvTracks.filter(t=>t.preview).length;
+  $('pvMsg').textContent=`${n} de 6 músicas na prévia.`;
+  const list=pvTracks.filter(t=>t.preview||!q||t.title.toLowerCase().includes(q)).sort((a,b)=>(b.preview?1:0)-(a.preview?1:0)).slice(0,q?200:60);
+  $('pvList').innerHTML=list.map(t=>`<li class="song"><label style="display:flex;align-items:center;gap:12px;width:100%;cursor:pointer;min-height:44px">
+    <input type="checkbox" data-pv="${esc(t.id)}" ${t.preview?'checked':''} ${!t.preview&&n>=6?'disabled':''} style="width:22px;height:22px">
+    <span class="info"><span class="tt">${esc(t.title)}</span><span class="ar">${esc(t.artist||'')}</span></span></label></li>`).join('')||'<li class="m">Nenhuma música.</li>'}
+$('pvSearch').oninput=renderPv;
+$('pvCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('pvLink').value);$('pvMsg').textContent='Link copiado.'}catch(e){$('pvLink').select()}};
+$('pvList').onchange=async e=>{const c=e.target.closest('[data-pv]');if(!c)return;const t=pvTracks.find(x=>x.id===c.dataset.pv);
+  try{await api('/api/admin/tracks',{method:'PATCH',body:JSON.stringify({id:t.id,preview:c.checked})});t.preview=c.checked;renderPv()}catch(err){c.checked=!c.checked;alert(err.message)}};
 let promos=[];
 async function loadPromos(){try{promos=(await api('/api/admin/promos')).promos;renderPromos()}catch(e){$('prMsg').textContent=e.message}}
 function renderPromos(){

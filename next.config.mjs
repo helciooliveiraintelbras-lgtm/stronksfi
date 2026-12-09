@@ -8,6 +8,8 @@ const nextConfig = {
         { source: "/player", destination: "/player.html" },
         { source: "/admin", destination: "/admin.html" },
         { source: "/apresentacao", destination: "/apresentacao.html" },
+        { source: "/previa", destination: "/previa.html" },
+        { source: "/pr%C3%A9via", destination: "/previa.html" },
         { source: "/apresenta%C3%A7%C3%A3o", destination: "/apresentacao.html" },
       ],
     };

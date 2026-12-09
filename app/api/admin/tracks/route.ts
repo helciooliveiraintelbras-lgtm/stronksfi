@@ -14,7 +14,7 @@ const okKey = (k: unknown, dir: string) => typeof k === "string" && new RegExp(`
 export async function GET(req: NextRequest) {
   if (!(await isAdmin(req))) return deny();
   await ensureSchema();
-  const tracks = await sql`SELECT id, title, artist, color, pos, cover_key FROM tracks ORDER BY pos, added`;
+  const tracks = await sql`SELECT id, title, artist, color, pos, cover_key, preview FROM tracks ORDER BY pos, added`;
   return NextResponse.json({ tracks });
 }
 
@@ -43,6 +43,9 @@ export async function PATCH(req: NextRequest) {
     const ids = b.order.map((x: unknown) => String(x)).slice(0, 5000);
     await sql`UPDATE tracks SET pos = o.ord - 1
       FROM unnest(${ids}::text[]) WITH ORDINALITY AS o(id, ord) WHERE tracks.id = o.id`;
+  } else if (b.id && typeof b.preview === "boolean") {
+    await ensureSchema();
+    await sql`UPDATE tracks SET preview = ${b.preview} WHERE id = ${String(b.id)}`;
   } else if (b.id) {
     await sql`UPDATE tracks SET title = ${String(b.title ?? "").slice(0, 200)}, artist = ${String(b.artist ?? "").slice(0, 200)} WHERE id = ${String(b.id)}`;
   }

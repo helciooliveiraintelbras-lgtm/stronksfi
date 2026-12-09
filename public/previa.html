@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#E85A0C">
+<title>Prévia do player · StronksFi Playlist’IA</title>
+<meta name="description" content="Veja o player da PlaylistIA funcionando: músicas, loja de indicações e como instalar na tela inicial.">
+<meta property="og:title" content="Prévia do player · StronksFi Playlist’IA">
+<meta property="og:description" content="Veja em 1 minuto como funciona o player da PlaylistIA.">
+<meta property="og:image" content="https://stronksfi.com.br/media/logo-full.jpg">
+<link rel="icon" href="/media/logo-192.png">
+<style>
+:root{--hot:#FF6A00;--deep:#E04E00;--cream:#FFF1C2;--glass:rgba(255,255,255,.12);--edge:rgba(255,255,255,.3)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#fff;-webkit-font-smoothing:antialiased;background:#2a0f03}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.page{min-height:100%;display:flex;align-items:center;justify-content:center;gap:56px;padding:24px;
+  background:radial-gradient(70% 60% at 15% 10%,#FFB347 0%,transparent 60%),linear-gradient(160deg,#FF8A1F 0%,#E85A0C 45%,#7A2A04 100%)}
+.side{max-width:380px;display:flex;flex-direction:column;gap:18px}
+.side img{width:72px;height:72px;border-radius:18px}
+.side h1{margin:0;font-size:44px;line-height:1.05;letter-spacing:-.02em}
+.side p{margin:0;font-size:17px;line-height:1.6;color:#FFE7CF}
+.buy{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 28px;border-radius:999px;background:#fff;color:var(--deep);font-weight:800;font-size:16px;text-decoration:none;box-shadow:0 16px 30px -12px rgba(0,0,0,.4)}
+@media (max-width:860px){.side{display:none}.page{padding:0;align-items:stretch}}
+
+/* aparelho */
+.device{position:relative;width:390px;height:min(820px,calc(100vh - 48px));border-radius:46px;overflow:hidden;
+  box-shadow:0 40px 80px -30px rgba(0,0,0,.6),0 0 0 10px #1b0a02,0 0 0 11px rgba(255,255,255,.15);
+  background:radial-gradient(80% 55% at 80% 0%,#FFB347 0%,transparent 70%),radial-gradient(70% 50% at 0% 75%,#5a1e04 0%,transparent 70%),linear-gradient(180deg,#FF8A1F 0%,#F26A0F 35%,#C64A06 70%,#8A3004 100%)}
+@media (max-width:860px){.device{width:100%;height:100vh;height:100dvh;border-radius:0;box-shadow:none}}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;padding:18px 16px 0;overflow:hidden}
+.topbar{display:flex;justify-content:space-between;align-items:center;min-height:40px}
+.tag{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.18);border:1px solid var(--edge)}
+.skip{font-size:13px;font-weight:700;padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.18);min-height:36px}
+.brand{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:8px}
+.brand .lg{display:flex;align-items:center;gap:10px}
+.brand img{width:38px;height:38px;border-radius:10px;box-shadow:0 8px 20px rgba(60,15,0,.35)}
+.word{font-size:24px;font-weight:800;letter-spacing:-.02em}
+.word b{font-style:italic;color:var(--cream)}
+.count{font-size:13px;color:rgba(255,255,255,.8)}
+.shop{margin-top:18px}
+.shop-h{display:flex;justify-content:space-between;align-items:center;margin:0 2px 10px}
+.shop-h h2{margin:0;font-size:17px}
+.all{font-size:12px;font-weight:700;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid var(--edge)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 10px;padding:0 16px}
+.chips::-webkit-scrollbar,.grid::-webkit-scrollbar{display:none}
+.chips span{flex:none;font-size:12px;font-weight:600;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);transition:background .25s,color .25s}
+.chips span.on{background:#fff;color:var(--deep)}
+.grid{display:flex;gap:10px;overflow-x:auto;scroll-behavior:smooth;margin:0 -16px;padding:2px 16px 6px;scrollbar-width:none}
+.pc{flex:none;width:150px;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);text-decoration:none;color:#fff;transition:transform .25s}
+.pc .im{display:block;aspect-ratio:1;background:#fff center/contain no-repeat}
+.pc .im.none{background:linear-gradient(150deg,#FFC94D,#E04E00)}
+.pc .tx{display:flex;flex-direction:column;gap:4px;padding:8px 9px 10px}
+.pc .t{font-size:12px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pc .p{font-size:14px;font-weight:800;color:var(--cream)}
+.pc.tap{transform:scale(.95)}
+
+/* barra do player */
+.bar{position:absolute;left:12px;right:12px;bottom:14px;border-radius:30px;padding:10px 10px 12px;
+  background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.1));border:1px solid rgba(255,255,255,.36);box-shadow:0 18px 50px rgba(70,20,0,.45);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.mini{display:flex;align-items:center;gap:10px;padding:8px;border-radius:18px;background:rgba(60,20,2,.78)}
+.th{flex:none;width:48px;height:48px;border-radius:12px;background:linear-gradient(150deg,#FFC94D,#E04E00) center/cover}
+.meta{flex:1;display:flex;flex-direction:column;gap:3px}
+.meta b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta span{font-size:12px;color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{height:4px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:4px}
+.prog i{display:block;height:100%;width:0;background:#fff;border-radius:4px}
+.times{display:flex;justify-content:space-between;font-size:10px;color:rgba(255,255,255,.65);font-variant-numeric:tabular-nums}
+.ib{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.ib.on{color:var(--cream);background:rgba(255,227,176,.18)}
+.ctr{display:flex;justify-content:space-between;align-items:center;padding:10px 6px 0}
+.play{width:64px;height:64px;border-radius:50%;background:#fff;color:var(--deep);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(60,15,0,.35)}
+.press{animation:press .35s ease}
+@keyframes press{50%{transform:scale(.88)}}
+
+/* folhas */
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:70%;overflow:auto;border-radius:26px 26px 0 0;background:#9A3A06;border-top:1px solid rgba(255,255,255,.25);padding:16px;transform:translateY(105%);transition:transform .35s ease;z-index:5}
+.sheet.open{transform:none}
+.scrim{position:absolute;inset:0;background:rgba(40,12,0,.5);opacity:0;pointer-events:none;transition:opacity .3s;z-index:4}
+.scrim.open{opacity:1}
+.sheet h3{margin:0 0 10px;font-size:18px}
+.rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.rows li{display:flex;align-items:center;gap:10px;padding:8px;border-radius:14px;background:rgba(255,255,255,.08);font-size:14px}
+.rows li.on{background:rgba(255,227,176,.2);color:var(--cream);font-weight:700}
+.rows .n{width:22px;text-align:center;font-size:12px;opacity:.7}
+.rows .th{width:36px;height:36px;border-radius:9px}
+.tabs{display:flex;gap:6px;background:rgba(255,255,255,.1);padding:4px;border-radius:999px;margin-bottom:12px}
+.tabs span{flex:1;text-align:center;font-size:14px;font-weight:700;padding:9px;border-radius:999px}
+.tabs span.on{background:linear-gradient(135deg,#FFB224,#FF6A00)}
+.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.5}
+.steps b{color:var(--cream)}
+.steps[hidden],.shop[hidden],.over[hidden]{display:none}
+
+/* tutorial */
+.spot{position:absolute;border-radius:20px;box-shadow:0 0 0 9999px rgba(30,8,0,.55),0 0 0 3px #fff;pointer-events:none;z-index:8;opacity:0;transition:all .45s ease}
+.spot.show{opacity:1}
+.cap{position:absolute;left:16px;right:16px;z-index:9;background:#fff;color:#2a1206;border-radius:18px;padding:14px 16px;font-size:15px;line-height:1.45;font-weight:600;box-shadow:0 18px 40px rgba(0,0,0,.35);opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s,top .45s}
+.cap.show{opacity:1;transform:none}
+.cap small{display:block;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--deep);margin-bottom:4px}
+.finger{position:absolute;z-index:10;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 6px 16px rgba(0,0,0,.35);pointer-events:none;opacity:0;transition:left .5s ease,top .5s ease,opacity .3s}
+.finger.show{opacity:1}
+.finger.tap{animation:tap .4s ease}
+@keyframes tap{50%{transform:scale(.7);background:#FFE3B0}}
+.dots{position:absolute;top:32px;left:0;right:0;display:flex;justify-content:center;gap:5px;z-index:9}
+.dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.35);transition:all .3s}
+.dots i.on{width:18px;border-radius:4px;background:#fff}
+
+/* telas de início e fim */
+.over{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px;text-align:center;
+  background:radial-gradient(80% 60% at 50% 20%,rgba(255,179,71,.95),rgba(232,90,12,.97) 60%,rgba(122,42,4,.98))}
+.over[hidden]{display:none}
+.over img{width:120px;height:120px;border-radius:28px;box-shadow:0 20px 40px rgba(60,15,0,.4)}
+.over h2{margin:0;font-size:28px;line-height:1.15;letter-spacing:-.02em}
+.over p{margin:0;font-size:15px;line-height:1.55;color:#FFE7CF;max-width:300px}
+.start{width:88px;height:88px;border-radius:50%;background:#fff;color:var(--deep);display:flex;align-items:center;justify-content:center;box-shadow:0 18px 36px rgba(60,15,0,.4);animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.07)}}
+.again{font-size:14px;font-weight:700;padding:12px 18px;border-radius:999px;background:rgba(0,0,0,.2);min-height:44px}
+.price{font-size:44px;font-weight:900;letter-spacing:-.03em}
+.price small{font-size:18px;vertical-align:top;margin-right:4px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="side">
+    <img src="/media/logo-icon.png" alt="">
+    <h1>Prévia do player Playlist’IA</h1>
+    <p>Veja em 1 minuto como é ouvir a PlaylistIA: as músicas tocando, a troca de faixa, a loja de indicações e como deixar o player como app no celular.</p>
+    <p>Os trechos da prévia tocam por até 30 segundos cada.</p>
+    <a class="buy" href="/comprar?src=previa">Quero acessar · R$ 17,90</a>
+  </div>
+
+  <div class="device" id="dev">
+    <div class="scr">
+      <div class="topbar"><span class="tag">Prévia</span><button class="skip" id="skip" type="button">Pular</button></div>
+      <div class="brand" id="brand"><div class="lg"><img src="/media/logo-icon.png" alt=""><span class="word">Stronks<b>Fi</b></span></div><span class="count" id="count">PlaylistIA</span></div>
+      <section class="shop" id="shop">
+        <div class="shop-h"><h2>Loja de indicações</h2><span class="all">Ver todas</span></div>
+        <div class="chips" id="chips"></div>
+        <div class="grid" id="grid"></div>
+      </section>
+    </div>
+
+    <div class="bar" id="bar">
+      <div class="mini" id="mini">
+        <span class="th" id="th"></span>
+        <div class="meta"><b id="t">Escolha uma música</b><span id="a">PlaylistIA</span>
+          <div class="prog"><i id="pi"></i></div><div class="times"><span id="cur">0:00</span><span id="dur">0:30</span></div></div>
+        <span class="ib" id="listB" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span>
+      </div>
+      <div class="ctr">
+        <span class="ib" id="shufB"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></span>
+        <span class="ib" id="prevB"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M11 18V6l-8.5 6L11 18zm.5-6 8.5 6V6l-8.5 6z"/></svg></span>
+        <span class="play" id="playB"><svg id="pIc" width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+        <span class="ib" id="nextB"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg></span>
+        <span class="ib" id="repB"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></span>
+      </div>
+    </div>
+
+    <div class="scrim" id="scrim"></div>
+    <div class="sheet" id="listSheet"><h3>Playlist</h3><ul class="rows" id="rows"></ul></div>
+    <div class="sheet" id="instSheet">
+      <h3>Coloque o player na tela inicial</h3>
+      <div class="tabs"><span id="tA" class="on">Android</span><span id="tI">iPhone</span></div>
+      <ol class="steps" id="stA"><li>Abra o player no <b>Chrome</b>.</li><li>Toque nos <b>três pontinhos ⋮</b> no canto de cima.</li><li>Toque em <b>Instalar e criar atalho</b>.</li><li>Confirme em <b>Instalar</b>: o ícone StronksFi aparece na tela inicial.</li></ol>
+      <ol class="steps" id="stI" hidden><li>Abra o player no <b>Safari</b>.</li><li>Toque em <b>Compartilhar</b> (quadrado com seta para cima).</li><li>Role e toque em <b>Adicionar à Tela de Início</b>.</li><li>Toque em <b>Adicionar</b>.</li></ol>
+    </div>
+
+    <div class="spot" id="spot"></div>
+    <div class="dots" id="dots"></div>
+    <div class="cap" id="cap"></div>
+    <div class="finger" id="finger"></div>
+
+    <div class="over" id="startO">
+      <img src="/media/logo-icon.png" alt="">
+      <h2>Prévia do player<br>Playlist’IA</h2>
+      <p>Toque no play para ver o player funcionando, com som. Dura cerca de 1 minuto.</p>
+      <button class="start" id="startB" type="button" aria-label="Começar a prévia"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+    </div>
+    <div class="over" id="endO" hidden>
+      <img src="/media/logo-icon.png" alt="">
+      <h2>Gostou? O player completo é seu</h2>
+      <p>Todas as músicas, sem limite de tempo, músicas novas sem pagar de novo. Pagamento único, acesso vitalício.</p>
+      <div class="price"><small>R$</small>17,90</div>
+      <a class="buy" href="/comprar?src=previa">Quero acessar a PlaylistIA</a>
+      <button class="again" id="againB" type="button">Ver a prévia de novo</button>
+    </div>
+  </div>
+</main>
+<audio id="au" preload="none"></audio>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)},dev=$('dev'),au=$('au');
+  var esc=function(t){return String(t||'').replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})};
+  var LIMIT=30,tracks=[],promos=[],cur=0,run=0;
+  var DEMO=[{title:'Música de exemplo 1',artist:'PlaylistIA'},{title:'Música de exemplo 2',artist:'PlaylistIA'},{title:'Música de exemplo 3',artist:'PlaylistIA'}];
+  function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+  function list(){return tracks.length?tracks:DEMO}
+  function setTrack(i,go){var L=list();cur=(i+L.length)%L.length;var t=L[cur];
+    $('t').textContent=t.title;$('a').textContent=t.artist||'PlaylistIA';$('th').style.backgroundImage=t.cover?'url("'+t.cover+'")':'';
+    $('rows').innerHTML=L.map(function(x,k){return '<li class="'+(k===cur?'on':'')+'"><span class="n">'+(k+1)+'</span><span class="th"'+(x.cover?' style="background-image:url(&quot;'+esc(x.cover)+'&quot;)"':'')+'></span><span>'+esc(x.title)+'</span></li>'}).join('');
+    $('pi').style.width='0%';$('cur').textContent='0:00';
+    if(t.file){au.src=t.file;if(go){var p=au.play();if(p&&p.catch)p.catch(function(){})}}fake=0;}
+  var fake=0,playing=false;
+  function setPlaying(v){playing=v;$('pIc').innerHTML=v?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M8 5v14l11-7z"/>';if(!v)au.pause();else if(list()[cur].file){var p=au.play();if(p&&p.catch)p.catch(function(){})}}
+  au.addEventListener('timeupdate',function(){var d=Math.min(LIMIT,au.duration||LIMIT);if(au.currentTime>=LIMIT){au.pause();au.currentTime=0;if(playing)au.play().catch(function(){})}
+    $('pi').style.width=(au.currentTime/d*100)+'%';$('cur').textContent=fmt(au.currentTime);$('dur').textContent=fmt(d)});
+  setInterval(function(){if(playing&&!list()[cur].file){fake=(fake+0.25)%LIMIT;$('pi').style.width=(fake/LIMIT*100)+'%';$('cur').textContent=fmt(fake)}},250);
+  function renderShop(){
+    if(!promos.length){$('shop').hidden=true;return}
+    var cats=[];promos.forEach(function(p){if(cats.indexOf(p.cat)<0)cats.push(p.cat)});
+    $('chips').innerHTML='<span class="on" data-c="">Todas</span>'+cats.map(function(c){return '<span data-c="'+esc(c)+'">'+esc(c)+'</span>'}).join('');
+    $('grid').innerHTML=promos.map(function(p){return '<a class="pc" href="'+esc(p.go)+'" target="_blank" rel="noopener sponsored"><span class="im'+(p.img?'':' none')+'"'+(p.img?' style="background-image:url(&quot;'+esc(p.img)+'&quot;)"':'')+'></span><span class="tx"><span class="t">'+esc(p.title)+'</span>'+(p.price?'<span class="p">'+esc(p.price)+'</span>':'')+'</span></a>'}).join('')}
+  // tutorial
+  var STEPS=8;$('dots').innerHTML=Array(STEPS+1).join('<i></i>');
+  function dot(n){[].forEach.call($('dots').children,function(d,k){d.classList.toggle('on',k===n)})}
+  function rect(el){var a=el.getBoundingClientRect(),b=dev.getBoundingClientRect();return {x:a.left-b.left,y:a.top-b.top,w:a.width,h:a.height}}
+  function spot(el,pad){var s=$('spot');if(!el){s.classList.remove('show');return}var r=rect(el);pad=pad==null?6:pad;
+    s.style.left=(r.x-pad)+'px';s.style.top=(r.y-pad)+'px';s.style.width=(r.w+pad*2)+'px';s.style.height=(r.h+pad*2)+'px';s.style.borderRadius=Math.min(30,(r.h+pad*2)/2)+'px';s.classList.add('show')}
+  function cap(title,text,el){var c=$('cap');c.innerHTML='<small>'+title+'</small>'+text;c.classList.add('show');
+    var top=96;if(el){var r=rect(el),H=dev.clientHeight;top=r.y>H/2?Math.max(96,r.y-c.offsetHeight-22):Math.min(H-c.offsetHeight-20,r.y+r.h+22)}c.style.top=top+'px'}
+  function tapOn(el){var f=$('finger'),r=rect(el);f.style.left=(r.x+r.w/2-22)+'px';f.style.top=(r.y+r.h/2-22)+'px';f.classList.add('show');
+    return wait(550).then(function(){f.classList.remove('tap');void f.offsetWidth;f.classList.add('tap');el.classList.remove('press');void el.offsetWidth;el.classList.add('press')})}
+  function hideFinger(){$('finger').classList.remove('show')}
+  function wait(ms){var my=run;return new Promise(function(ok,no){setTimeout(function(){my===run?ok():no('stop')},ms)})}
+  function sheet(id,open){$(id).classList.toggle('open',open);$('scrim').classList.toggle('open',open)}
+  function reset(){sheet('listSheet',false);sheet('instSheet',false);spot(null);$('cap').classList.remove('show');hideFinger();$('shufB').classList.remove('on');$('repB').classList.remove('on');
+    $('tA').classList.add('on');$('tI').classList.remove('on');$('stA').hidden=false;$('stI').hidden=true;$('grid').scrollLeft=0}
+  function tour(){run++;reset();setTrack(0);setPlaying(false);
+    var g=$('grid');
+    return wait(300).then(function(){dot(0);spot($('brand'),8);cap('Bem-vindo','Esse é o player da PlaylistIA. Vou te mostrar como ele funciona.',$('brand'));return wait(3500)})
+    .then(function(){dot(1);spot($('playB'),8);cap('Tocar','Toque no play e a música começa na hora.',$('playB'));return tapOn($('playB'))})
+    .then(function(){setPlaying(true);return wait(1400)}).then(function(){hideFinger();spot($('mini'),6);cap('Tocando agora','Aqui você vê a música que está tocando e quanto já passou.',$('mini'));return wait(6000)})
+    .then(function(){dot(2);spot($('nextB'),8);cap('Trocar de música','Avance para a próxima música ou volte para a anterior.',$('nextB'));return tapOn($('nextB'))})
+    .then(function(){setTrack(cur+1,true);setPlaying(true);return wait(5500)})
+    .then(function(){dot(3);hideFinger();var c=document.querySelector('.ctr');spot(c,4);cap('Aleatório e repetir','Misture a playlist ou repita a sua favorita.',c);return tapOn($('shufB'))})
+    .then(function(){$('shufB').classList.add('on');return wait(2600)})
+    .then(function(){dot(4);spot($('listB'),6);cap('Playlist completa','Toque na lista para escolher qualquer música.',$('mini'));return tapOn($('listB'))})
+    .then(function(){hideFinger();spot(null);sheet('listSheet',true);return wait(900)})
+    .then(function(){var li=$('rows').children[Math.min(2,$('rows').children.length-1)];spot(li,4);cap('Escolha a música','Um toque e ela começa a tocar.',$('listSheet'));return tapOn(li)})
+    .then(function(){setTrack(Math.min(2,list().length-1),true);setPlaying(true);return wait(1300)})
+    .then(function(){hideFinger();sheet('listSheet',false);spot(null);return wait(500)})
+    .then(function(){if(!promos.length)return;dot(5);spot($('shop'),6);cap('Loja de indicações','Enquanto ouve, veja produtos que eu indico para curtir suas músicas.',$('shop'));
+      return wait(2500).then(function(){g.scrollLeft=170;return wait(1500)}).then(function(){g.scrollLeft=340;return wait(1500)})
+      .then(function(){var ch=$('chips').children[1];if(!ch)return;return tapOn(ch).then(function(){[].forEach.call($('chips').children,function(x){x.classList.remove('on')});ch.classList.add('on');return wait(900)})})
+      .then(function(){g.scrollLeft=0;var pc=g.children[0];hideFinger();spot(pc,4);cap('Ver a oferta','Toque num produto para abrir a oferta. A música continua tocando.',pc);return tapOn(pc)})
+      .then(function(){return wait(2200)})})
+    .then(function(){dot(6);hideFinger();spot(null);sheet('instSheet',true);return wait(700)})
+    .then(function(){cap('Instale como app','No Android, pelo Chrome: três pontinhos ⋮ e "Instalar e criar atalho".',$('instSheet'));spot($('stA'),8);return wait(5200)})
+    .then(function(){return tapOn($('tI'))}).then(function(){$('tI').classList.add('on');$('tA').classList.remove('on');$('stA').hidden=true;$('stI').hidden=false;spot($('stI'),8);hideFinger();
+      cap('No iPhone','Pelo Safari: Compartilhar e "Adicionar à Tela de Início".',$('instSheet'));return wait(5200)})
+    .then(function(){dot(7);sheet('instSheet',false);spot(null);$('cap').classList.remove('show');return wait(600)})
+    .then(finish).catch(function(){});
+  }
+  function finish(){run++;reset();setPlaying(false);dot(STEPS);$('endO').hidden=false;try{track('end')}catch(e){}}
+  function track(kind){var k='sf_vid',v=localStorage.getItem(k);if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem(k,v)}
+    if(kind==='view'&&navigator.sendBeacon){var q=new URLSearchParams(location.search);navigator.sendBeacon('/api/track',new Blob([JSON.stringify({kind:'view',v:v,page:'previa',src:q.get('src')||'previa'})],{type:'application/json'}))}}
+  $('startB').onclick=function(){$('startO').hidden=true;au.muted=false;tour()};
+  $('againB').onclick=function(){$('endO').hidden=true;tour()};
+  $('skip').onclick=finish;
+  fetch('/api/preview').then(function(r){return r.ok?r.json():{tracks:[],promos:[]}}).then(function(j){
+    tracks=j.tracks||[];promos=j.promos||[];renderShop();$('count').textContent=tracks.length?'Prévia · '+tracks.length+' músicas':'PlaylistIA';setTrack(0);
+  }).catch(function(){renderShop();setTrack(0)});
+  try{track('view')}catch(e){}
+})();
+</script>
+</body>
+</html>
