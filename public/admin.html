@@ -125,6 +125,7 @@ td button{min-height:36px;padding:0 12px;font-size:13px}
         </div>
         <span class="msg" id="songMsg" role="status"></span>
         <ul class="songs" id="songs"></ul>
+        <audio id="prevAudio" preload="none" hidden></audio>
       </section>
     </div>
   </div>
@@ -175,7 +176,7 @@ $('importBtn').onclick=async()=>{$('importMsg').textContent='Importando…';
     $('importMsg').textContent=`${r.added} novos, ${r.already} já estavam na lista, ${r.skipped} linhas de vendas não pagas ignoradas.`;$('csv').value='';loadBuyers()}catch(err){$('importMsg').textContent=err.message}};
 
 /* ---------- músicas ---------- */
-let songs=[];const sel=new Set();
+let songs=[];const sel=new Set();let playing=null;const au=()=>$('prevAudio');
 async function loadSongs(){const j=await api('/api/admin/tracks');songs=j.tracks;for(const id of [...sel])if(!songs.some(t=>t.id===id))sel.delete(id);renderSongs()}
 const saveOrder=()=>api('/api/admin/tracks',{method:'PATCH',body:JSON.stringify({order:songs.map(s=>s.id)})});
 function renderSongs(){
@@ -188,6 +189,7 @@ function renderSongs(){
     <div class="thumb" style="${t.cover_key?`background-image:url('/api/media/${encodeURIComponent(t.id)}?k=cover')`:''}"></div>
     <div class="info"><span class="tt">${esc(t.title)}</span>${t.artist?`<span class="ar">${esc(t.artist)}</span>`:''}
       <div class="acts">
+        <button class="${playing===t.id?'pri':''}" data-pl="${esc(t.id)}" aria-label="${playing===t.id?'Pausar':'Tocar'} ${esc(t.title)}">${playing===t.id?'❚❚ Pausar':'▶ Tocar'}</button>
         <button data-top="${i}" ${i===0?'disabled':''}>Topo</button>
         <button data-mv="${i}" data-d="-1" ${i===0?'disabled':''} aria-label="Subir">↑</button>
         <button data-mv="${i}" data-d="1" ${i===songs.length-1?'disabled':''} aria-label="Descer">↓</button>
@@ -198,6 +200,7 @@ function renderSongs(){
   $('selAll').checked=rows.length>0&&rows.every(([t])=>sel.has(t.id));
 }
 $('sq').oninput=renderSongs;
+au().addEventListener('ended',()=>{playing=null;renderSongs()});
 $('songs').addEventListener('change',e=>{const c=e.target.closest('[data-ck]');if(!c)return;c.checked?sel.add(c.dataset.ck):sel.delete(c.dataset.ck);renderSongs()});
 $('selAll').onchange=e=>{const q=$('sq').value.trim().toLowerCase();
   songs.filter(t=>!q||(t.title+' '+t.artist).toLowerCase().includes(q)).forEach(t=>e.target.checked?sel.add(t.id):sel.delete(t.id));renderSongs()};
@@ -210,6 +213,10 @@ $('sortAZ').onclick=async()=>{if(!confirm('Ordenar todas as músicas de A a Z pe
   songs.sort((a,b)=>a.title.localeCompare(b.title,'pt-BR',{sensitivity:'base'}));renderSongs();
   try{await saveOrder();$('songMsg').textContent='Ordem salva.'}catch(err){alert(err.message)}};
 $('songs').onclick=async e=>{
+  const pl=e.target.closest('[data-pl]');
+  if(pl){const id=pl.dataset.pl,a=au();
+    if(playing===id){a.pause();playing=null}else{a.src='/api/media/'+encodeURIComponent(id);playing=id;a.play().catch(()=>{playing=null;renderSongs();alert('Não consegui tocar essa música.')})}
+    renderSongs();return}
   const mv=e.target.closest('[data-mv]'),del=e.target.closest('[data-del]'),ed=e.target.closest('[data-ed]'),top=e.target.closest('[data-top]');
   try{
     if(top){const i=+top.dataset.top;songs.unshift(...songs.splice(i,1));renderSongs();await saveOrder()}
