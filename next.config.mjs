@@ -3,7 +3,7 @@ const nextConfig = {
   async rewrites() {
     return {
       beforeFiles: [
-        { source: "/", destination: "/entrar.html" },
+        { source: "/", destination: "/vendas.html" },
         { source: "/entrar", destination: "/entrar.html" },
         { source: "/player", destination: "/player.html" },
         { source: "/admin", destination: "/admin.html" },
