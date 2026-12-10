@@ -246,7 +246,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     .then(function(){return step($('mini'),null,'Tocando agora','Aqui você vê a música que está tocando e quanto já passou.',2,null,1000)})
     .then(function(){return step($('nextB'),null,'Trocar de música','Avance para a próxima música ou volte para a anterior.',3,function(){return tapOn($('nextB')).then(function(){setTrack(cur+1,true);setPlaying(true)})},1000)})
     .then(function(){var c=document.querySelector('.ctr');return step(c,null,'Aleatório e repetir','Misture a playlist ou repita a sua favorita.',4,function(){return tapOn($('shufB')).then(function(){$('shufB').classList.add('on')})},1000)})
-    .then(function(){return step($('listB'),$('mini'),'Playlist completa','Toque na lista para escolher qualquer música.',5,function(){
+    .then(function(){return step($('listB'),$('mini'),'Playlist completa','Toque na lista e escolha qualquer música. Já são 110, com músicas novas toda semana.',5,function(){
         return tapOn($('listB')).then(function(){hideFinger();spot(null);sheet('listSheet',true);return wait(550)})
         .then(function(){var li=$('rows').children[Math.min(2,$('rows').children.length-1)];spot(li,4);return tapOn(li)})
         .then(function(){setTrack(Math.min(2,list().length-1),true);setPlaying(true);return wait(600)})
