@@ -235,30 +235,31 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   function sheet(id,open){$(id).classList.toggle('open',open);$('scrim').classList.toggle('open',open)}
   function reset(){sheet('listSheet',false);sheet('instSheet',false);spot(null);$('cap').classList.remove('show');hideFinger();$('shufB').classList.remove('on');$('repB').classList.remove('on');
     $('tA').classList.add('on');$('tI').classList.remove('on');$('stA').hidden=false;$('stI').hidden=true;$('grid').scrollLeft=0}
-  function tour(){run++;reset();setTrack(0);setPlaying(false);
+  function step(el,capEl,title,text,k,action,min){dotN++;dot(dotN);hideFinger();spot(el,6);cap(title,text,capEl||el);
+    return Promise.all([say(k),action?action():null,wait(min||900)])}
+  var dotN=-1;
+  function tour(){run++;reset();setTrack(0);setPlaying(false);dotN=-1;
     var g=$('grid');
-    return wait(300).then(function(){dot(0);spot($('brand'),8);cap('Bem-vindo','Esse é o player da PlaylistIA. Vou te mostrar como ele funciona.',$('brand'));return talk(0,1200)})
-    .then(function(){dot(1);spot($('playB'),8);cap('Tocar','Toque no play e a música começa na hora.',$('playB'));return Promise.all([say(1),tapOn($('playB')),wait(1800)])})
-    .then(function(){setPlaying(true);return wait(500)}).then(function(){hideFinger();spot($('mini'),6);cap('Tocando agora','Aqui você vê a música que está tocando e quanto já passou.',$('mini'));return talk(2,1200)})
-    .then(function(){dot(2);spot($('nextB'),8);cap('Trocar de música','Avance para a próxima música ou volte para a anterior.',$('nextB'));return Promise.all([say(3),tapOn($('nextB'))])})
-    .then(function(){setTrack(cur+1,true);setPlaying(true);return wait(700)})
-    .then(function(){dot(3);hideFinger();var c=document.querySelector('.ctr');spot(c,4);cap('Aleatório e repetir','Misture a playlist ou repita a sua favorita.',c);return Promise.all([say(4),tapOn($('shufB'))])})
-    .then(function(){$('shufB').classList.add('on');return wait(500)})
-    .then(function(){dot(4);spot($('listB'),6);cap('Playlist completa','Toque na lista para escolher qualquer música.',$('mini'));return Promise.all([say(5),tapOn($('listB')),wait(1500)])})
-    .then(function(){hideFinger();spot(null);sheet('listSheet',true);return wait(500)})
-    .then(function(){var li=$('rows').children[Math.min(2,$('rows').children.length-1)];spot(li,4);cap('Escolha a música','Um toque e ela começa a tocar.',$('listSheet'));return tapOn(li)})
-    .then(function(){setTrack(Math.min(2,list().length-1),true);setPlaying(true);return wait(800)})
-    .then(function(){hideFinger();sheet('listSheet',false);spot(null);return wait(250)})
-    .then(function(){if(!promos.length)return;dot(5);spot($('shop'),6);cap('Loja de indicações','Enquanto ouve, veja produtos que eu indico para curtir suas músicas.',$('shop'));
-      var nar=say(6);return wait(1500).then(function(){g.scrollLeft=170;return wait(1100)}).then(function(){g.scrollLeft=340;return wait(1100)})
-      .then(function(){var ch=$('chips').children[1];if(!ch)return;return tapOn(ch).then(function(){[].forEach.call($('chips').children,function(x){x.classList.remove('on')});ch.classList.add('on');return wait(600)})})
-      .then(function(){g.scrollLeft=0;var pc=g.children[0];hideFinger();spot(pc,4);cap('Ver a oferta','Toque num produto para abrir a oferta. A música continua tocando.',pc);return tapOn(pc)})
-      .then(function(){return Promise.all([nar,wait(800)])})})
-    .then(function(){dot(6);hideFinger();spot(null);sheet('instSheet',true);return wait(400)})
-    .then(function(){cap('Instale como app','No Android, pelo Chrome: três pontinhos ⋮ e "Instalar e criar atalho".',$('instSheet'));spot($('stA'),8);return talk(7,1200)})
-    .then(function(){return tapOn($('tI'))}).then(function(){$('tI').classList.add('on');$('tA').classList.remove('on');$('stA').hidden=true;$('stI').hidden=false;spot($('stI'),8);hideFinger();
-      cap('No iPhone','Pelo Safari: Compartilhar e "Adicionar à Tela de Início".',$('instSheet'));return talk(8,1200)})
-    .then(function(){dot(7);sheet('instSheet',false);spot(null);$('cap').classList.remove('show');return wait(250)})
+    return wait(150)
+    .then(function(){return step($('brand'),null,'Bem-vindo','Esse é o player da PlaylistIA. Vou te mostrar como ele funciona.',0,null,1200)})
+    .then(function(){return step($('playB'),null,'Tocar','Toque no play e a música começa na hora.',1,function(){return tapOn($('playB')).then(function(){setPlaying(true)})},1800)})
+    .then(function(){return step($('mini'),null,'Tocando agora','Aqui você vê a música que está tocando e quanto já passou.',2,null,1000)})
+    .then(function(){return step($('nextB'),null,'Trocar de música','Avance para a próxima música ou volte para a anterior.',3,function(){return tapOn($('nextB')).then(function(){setTrack(cur+1,true);setPlaying(true)})},1000)})
+    .then(function(){var c=document.querySelector('.ctr');return step(c,null,'Aleatório e repetir','Misture a playlist ou repita a sua favorita.',4,function(){return tapOn($('shufB')).then(function(){$('shufB').classList.add('on')})},1000)})
+    .then(function(){return step($('listB'),$('mini'),'Playlist completa','Toque na lista para escolher qualquer música.',5,function(){
+        return tapOn($('listB')).then(function(){hideFinger();spot(null);sheet('listSheet',true);return wait(550)})
+        .then(function(){var li=$('rows').children[Math.min(2,$('rows').children.length-1)];spot(li,4);return tapOn(li)})
+        .then(function(){setTrack(Math.min(2,list().length-1),true);setPlaying(true);return wait(600)})
+        .then(function(){hideFinger();sheet('listSheet',false);spot(null)})},2400)})
+    .then(function(){if(!promos.length)return;return step($('shop'),null,'Loja de indicações','Enquanto ouve, veja produtos que eu indico. Toque num produto para ver a oferta.',6,function(){
+        return wait(900).then(function(){g.scrollLeft=170;return wait(900)}).then(function(){g.scrollLeft=340;return wait(900)})
+        .then(function(){var ch=$('chips').children[1];if(!ch)return;return tapOn(ch).then(function(){[].forEach.call($('chips').children,function(x){x.classList.remove('on')});ch.classList.add('on');return wait(450)})})
+        .then(function(){g.scrollLeft=0;var pc=g.children[0];hideFinger();spot(pc,4);return tapOn(pc)})},2000)})
+    .then(function(){hideFinger();spot(null);sheet('instSheet',true);return wait(380)})
+    .then(function(){return step($('stA'),$('instSheet'),'Instale como app','No Android, pelo Chrome: três pontinhos ⋮ e "Instalar e criar atalho".',7,null,1000)})
+    .then(function(){return step($('stI'),$('instSheet'),'No iPhone','Pelo Safari: Compartilhar e "Adicionar à Tela de Início".',8,function(){
+        return tapOn($('tI')).then(function(){$('tI').classList.add('on');$('tA').classList.remove('on');$('stA').hidden=true;$('stI').hidden=false;spot($('stI'),8);hideFinger()})},1000)})
+    .then(function(){sheet('instSheet',false);spot(null);$('cap').classList.remove('show');return wait(200)})
     .then(function(){finish(true)}).catch(function(){});
   }
   function finish(auto){run++;reset();setPlaying(false);dot(STEPS);$('endO').hidden=false;if(auto===true){nv.onended=nv.onerror=null;nv.src='/media/narr/n9.mp3';nv.play().catch(function(){})}else{nv.pause()}try{track('end')}catch(e){}}
@@ -270,6 +271,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   fetch('/api/preview').then(function(r){return r.ok?r.json():{tracks:[],promos:[]}}).then(function(j){
     tracks=j.tracks||[];promos=j.promos||[];renderShop();$('count').textContent=tracks.length?'Prévia · '+tracks.length+' músicas':'PlaylistIA';setTrack(0);
   }).catch(function(){renderShop();setTrack(0)});
+  for(var q=0;q<10;q++){try{fetch('/media/narr/n'+q+'.mp3').catch(function(){})}catch(e){}}
   try{track('view')}catch(e){}
 })();
 </script>
