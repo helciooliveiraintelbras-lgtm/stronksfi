@@ -197,10 +197,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   var LIMIT=30,tracks=[],promos=[],cur=0,run=0,nv=$('nv');
   var IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   // narração: /media/narr/n0.mp3 … n9.mp3; a música abaixa (ou pausa no iPhone) enquanto a voz fala
-  function duck(on){if(IOS){if(on){au.pause()}else if(playing&&list()[cur].file){au.play().catch(function(){})}}else{au.volume=on?0.22:1}}
+  function duck(on){bgDuck(on);if(IOS){if(on){au.pause()}else if(playing&&list()[cur].file){au.play().catch(function(){})}}else{au.volume=on?0.22:1}}
   function say(k){var my=run;return new Promise(function(ok){var done=false;function fin(){if(done)return;done=true;duck(false);ok()}
       nv.onended=fin;nv.onerror=fin;nv.src='/media/narr/n'+k+'.mp3';duck(true);var p=nv.play();if(p&&p.catch)p.catch(fin);
       setTimeout(fin,15000)}).then(function(){if(my!==run)throw 'stop'})}
+  // trilha de fundo original (gerada para o StronksFi), bem baixa, por Web Audio para o volume valer também no iPhone
+  var AC=null,bgGain=null,bgSrc=null,bgBuf=null,BG_VOL=0.16,BG_DUCK=0.07;
+  function bgLoad(){if(!AC)return;fetch('/media/narr/bg.mp3').then(function(r){return r.arrayBuffer()}).then(function(b){return new Promise(function(ok,no){AC.decodeAudioData(b,ok,no)})}).then(function(buf){bgBuf=buf;bgStart()}).catch(function(){})}
+  function bgStart(){if(!AC||!bgBuf||bgSrc||tracks.length)return;bgSrc=AC.createBufferSource();bgSrc.buffer=bgBuf;bgSrc.loop=true;bgSrc.connect(bgGain);
+    bgGain.gain.setValueAtTime(0,AC.currentTime);bgGain.gain.linearRampToValueAtTime(BG_VOL,AC.currentTime+1.2);bgSrc.start()}
+  function bgStop(){if(!bgSrc)return;var s0=bgSrc;bgSrc=null;try{bgGain.gain.cancelScheduledValues(AC.currentTime);bgGain.gain.setValueAtTime(bgGain.gain.value,AC.currentTime);bgGain.gain.linearRampToValueAtTime(0,AC.currentTime+0.8);s0.stop(AC.currentTime+0.85)}catch(e){}}
+  function bgDuck(on){if(!bgGain||!AC)return;bgGain.gain.cancelScheduledValues(AC.currentTime);bgGain.gain.setTargetAtTime(on?BG_DUCK:BG_VOL,AC.currentTime,0.15)}
   function talk(k,ms){return Promise.all([say(k),wait(ms)])}
   var DEMO=[{title:'Música de exemplo 1',artist:'PlaylistIA'},{title:'Música de exemplo 2',artist:'PlaylistIA'},{title:'Música de exemplo 3',artist:'PlaylistIA'}];
   function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
@@ -262,11 +269,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     .then(function(){sheet('instSheet',false);spot(null);$('cap').classList.remove('show');return wait(200)})
     .then(function(){finish(true)}).catch(function(){});
   }
-  function finish(auto){run++;reset();setPlaying(false);dot(STEPS);$('endO').hidden=false;if(auto===true){nv.onended=nv.onerror=null;nv.src='/media/narr/n9.mp3';nv.play().catch(function(){})}else{nv.pause()}try{track('end')}catch(e){}}
+  function finish(auto){run++;setTimeout(bgStop,auto===true?6000:0);reset();setPlaying(false);dot(STEPS);$('endO').hidden=false;if(auto===true){nv.onended=nv.onerror=null;nv.src='/media/narr/n9.mp3';nv.play().catch(function(){})}else{nv.pause()}try{track('end')}catch(e){}}
   function track(kind){var k='sf_vid',v=localStorage.getItem(k);if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem(k,v)}
     if(kind==='view'&&navigator.sendBeacon){var q=new URLSearchParams(location.search);navigator.sendBeacon('/api/track',new Blob([JSON.stringify({kind:'view',v:v,page:'previa',src:q.get('src')||'previa'})],{type:'application/json'}))}}
-  $('startB').onclick=function(){$('startO').hidden=true;au.muted=false;try{nv.src='/media/narr/n0.mp3';var p=nv.play();if(p&&p.then)p.then(function(){nv.pause();nv.currentTime=0}).catch(function(){})}catch(e){}tour()};
-  $('againB').onclick=function(){$('endO').hidden=true;nv.pause();tour()};
+  $('startB').onclick=function(){$('startO').hidden=true;au.muted=false;try{if(!AC){var C=window.AudioContext||window.webkitAudioContext;AC=new C();bgGain=AC.createGain();bgGain.connect(AC.destination);bgLoad()}else{AC.resume();bgStart()}}catch(e){}try{nv.src='/media/narr/n0.mp3';var p=nv.play();if(p&&p.then)p.then(function(){nv.pause();nv.currentTime=0}).catch(function(){})}catch(e){}tour()};
+  $('againB').onclick=function(){$('endO').hidden=true;nv.pause();if(AC){AC.resume();bgStart()}tour()};
   $('skip').onclick=finish;
   fetch('/api/preview').then(function(r){return r.ok?r.json():{tracks:[],promos:[]}}).then(function(j){
     tracks=j.tracks||[];promos=j.promos||[];renderShop();$('count').textContent=tracks.length?'Prévia · '+tracks.length+' músicas':'PlaylistIA';setTrack(0);
