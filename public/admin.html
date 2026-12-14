@@ -79,6 +79,7 @@ td button{min-height:36px;padding:0 12px;font-size:13px}
         <button class="tab" role="tab" aria-selected="false" data-tab="promos">Indicações</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="preview">Prévia</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="stats">Acessos</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="quit">Desistentes</button>
         <button class="tab" id="out">Sair</button>
       </div>
     </header>
@@ -179,6 +180,24 @@ td button{min-height:36px;padding:0 12px;font-size:13px}
       </section>
     </div>
 
+    <div id="tab-quit" hidden style="display:flex;flex-direction:column;gap:18px">
+      <section>
+        <div class="row"><h2 style="flex:1">Desistentes</h2>
+          <select id="qtDays" aria-label="Período"><option value="1">Hoje</option><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select>
+          <button id="qtReload">Atualizar</button></div>
+        <p class="m">Quem começou a compra no Kirvano e não pagou: abandonou o carrinho, gerou o Pix e não pagou, ou teve o cartão recusado. Quem compra depois sai da lista sozinho. Só aparece quem chegou a digitar o e-mail no checkout.</p>
+        <div class="stats">
+          <div class="stat"><b id="qtN">–</b><span>desistentes</span></div>
+          <div class="stat"><b id="qtTodo">–</b><span>falta chamar</span></div>
+          <div class="stat"><b id="qtRec">–</b><span>voltaram e compraram</span></div>
+        </div>
+        <label class="m" for="qtText">Mensagem (use {nome} e {link})</label>
+        <textarea id="qtText"></textarea>
+        <span class="msg" id="qtMsg" role="status"></span>
+        <ul class="songs" id="qtList"></ul>
+      </section>
+    </div>
+
     <div id="tab-songs" hidden style="display:flex;flex-direction:column;gap:18px">
       <section>
         <h2>Adicionar músicas</h2>
@@ -214,7 +233,7 @@ $('loginForm').onsubmit=async e=>{e.preventDefault();$('loginMsg').textContent='
 $('out').onclick=async()=>{await fetch('/api/admin/login',{method:'DELETE'});showLogin()};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));
-  $('tab-buyers').hidden=b.dataset.tab!=='buyers';$('tab-songs').hidden=b.dataset.tab!=='songs';$('tab-stats').hidden=b.dataset.tab!=='stats';$('tab-promos').hidden=b.dataset.tab!=='promos';$('tab-preview').hidden=b.dataset.tab!=='preview';if(b.dataset.tab==='preview')loadPv();if(b.dataset.tab==='promos')loadPromos();if(b.dataset.tab==='stats')loadStats()});
+  $('tab-buyers').hidden=b.dataset.tab!=='buyers';$('tab-songs').hidden=b.dataset.tab!=='songs';$('tab-stats').hidden=b.dataset.tab!=='stats';$('tab-promos').hidden=b.dataset.tab!=='promos';$('tab-preview').hidden=b.dataset.tab!=='preview';$('tab-quit').hidden=b.dataset.tab!=='quit';if(b.dataset.tab==='quit')loadQuit();if(b.dataset.tab==='preview')loadPv();if(b.dataset.tab==='promos')loadPromos();if(b.dataset.tab==='stats')loadStats()});
 
 /* ---------- compradores ---------- */
 let buyers=[];
@@ -288,6 +307,38 @@ async function loadStats(){try{const r=await api('/api/admin/stats?days='+$('stD
   $('stSrc').innerHTML=r.bySource.length?r.bySource.map(x=>tr(x.s,x.visitors,x.clickers)).join(''):'<tr><td colspan="3">–</td></tr>';
   $('stDev').textContent=r.byDevice.length?'Aparelhos: '+r.byDevice.map(x=>`${x.s} ${x.visitors}`).join(' · '):''}catch(e){$('stNote').textContent=e.message}}
 $('stDays').onchange=loadStats;$('stReload').onclick=loadStats;
+
+/* ---------- desistentes ---------- */
+const BUY_LINK='https://pay.kirvano.com/d1f06672-d730-42a4-a4b9-29debb3d6fb9';
+const QT_DEF='Oi {nome}! Aqui é o Hélcio, do StronksFi 🎧 Vi que você quase garantiu a PlaylistIA e a compra não foi até o fim. O acesso vitalício continua por R$ 9,90 no Pix, sem mensalidade: {link}\nSe deu algum problema no pagamento, me fala aqui que eu te ajudo.';
+const EV={ABANDONED_CART:'Abandonou o carrinho',PIX_GENERATED:'Gerou Pix e não pagou',PIX_EXPIRED:'Pix expirou',SALE_REFUSED:'Pagamento recusado',BANK_SLIP_GENERATED:'Gerou boleto',BANK_SLIP_EXPIRED:'Boleto venceu',PICPAY_GENERATED:'Gerou PicPay',PICPAY_EXPIRED:'PicPay expirou',NUPAY_GENERATED:'Gerou NuPay',NUPAY_EXPIRED:'NuPay expirou'};
+let quit=[];
+try{$('qtText').value=localStorage.getItem('qtText')||QT_DEF}catch(e){$('qtText').value=QT_DEF}
+$('qtText').oninput=()=>{try{localStorage.setItem('qtText',$('qtText').value)}catch(e){}};
+const first=n=>(String(n||'').trim().split(/\s+/)[0]||'').replace(/^./,c=>c.toUpperCase());
+const waNum=p=>{let d=String(p||'').replace(/\D/g,'');if(!d)return'';if(d.length<=11)d='55'+d;return d.length>=12?d:''};
+const qtMsg=q=>$('qtText').value.replace(/\{nome\}/g,first(q.name)||'tudo bem').replace(/\{link\}/g,BUY_LINK);
+async function loadQuit(){$('qtMsg').textContent='Carregando…';
+  try{const r=await api('/api/admin/abandoned?days='+$('qtDays').value);quit=r.list;$('qtRec').textContent=r.recovered;$('qtMsg').textContent='';renderQuit()}
+  catch(e){$('qtMsg').textContent=e.message}}
+function renderQuit(){
+  $('qtN').textContent=quit.length;$('qtTodo').textContent=quit.filter(q=>!q.contacted_at).length;
+  $('qtList').innerHTML=quit.length?quit.map((q,i)=>{const wa=waNum(q.phone);return `<li class="song" style="${q.contacted_at?'opacity:.6':''}">
+    <div class="info"><span class="tt">${esc(q.name||q.email)}</span>
+      <span class="ar">${esc(q.email)}${q.phone?' · '+esc(q.phone):''}</span>
+      <span class="ar">${EV[q.event]||esc(q.event)} · ${when(q.created_at)}${q.attempts>1?` · ${q.attempts} tentativas`:''}${q.contacted_at?` · <span class="badge active">Chamado ${when(q.contacted_at)}</span>`:''}</span>
+      <div class="acts">
+        ${wa?`<a href="https://wa.me/${wa}?text=${encodeURIComponent(qtMsg(q))}" target="_blank" rel="noopener" data-qc="${i}"><button class="pri">WhatsApp</button></a>`:''}
+        <a href="mailto:${esc(q.email)}?subject=${encodeURIComponent('Sua PlaylistIA do StronksFi')}&body=${encodeURIComponent(qtMsg(q))}" data-qc="${i}"><button>E-mail</button></a>
+        <button data-qcopy="${i}">Copiar mensagem</button>
+        <button data-qmark="${i}">${q.contacted_at?'Desmarcar':'Já chamei'}</button>
+      </div></div></li>`}).join(''):'<li class="m">Ninguém desistiu neste período (ou os avisos de desistência do Kirvano ainda não estão ligados).</li>'}
+async function markQuit(q,v){try{await api('/api/admin/abandoned',{method:'POST',body:JSON.stringify({email:q.email,contacted:v})});q.contacted_at=v?new Date().toISOString():null;renderQuit()}catch(e){alert(e.message)}}
+$('qtList').onclick=async e=>{
+  const c=e.target.closest('[data-qc]');if(c){const q=quit[+c.dataset.qc];if(!q.contacted_at)setTimeout(()=>markQuit(q,true),300);return}
+  const cp=e.target.closest('[data-qcopy]');if(cp){const q=quit[+cp.dataset.qcopy];try{await navigator.clipboard.writeText(qtMsg(q));$('qtMsg').textContent='Mensagem copiada.'}catch(err){prompt('Copie a mensagem:',qtMsg(q))}return}
+  const mk=e.target.closest('[data-qmark]');if(mk){const q=quit[+mk.dataset.qmark];markQuit(q,!q.contacted_at)}};
+$('qtDays').onchange=loadQuit;$('qtReload').onclick=loadQuit;
 async function loadNotify(){try{const r=await api('/api/admin/notify');$('notifyMsg').textContent=r.pending?`${r.pending} ainda não receberam · ${r.sent} já receberam`:`Todos os ${r.sent} compradores ativos já receberam.`;$('notifyBtn').disabled=!r.pending}catch(e){}}
 $('notifyBtn').onclick=async()=>{if(!confirm('Enviar o e-mail de aviso para os compradores que ainda não receberam?'))return;$('notifyBtn').disabled=true;$('notifyMsg').textContent='Enviando…';
   try{const r=await api('/api/admin/notify',{method:'POST'});$('notifyMsg').textContent=`Enviado para ${r.sent} comprador(es).`;setTimeout(loadNotify,1500)}catch(err){$('notifyMsg').textContent=err.message;$('notifyBtn').disabled=false}};
