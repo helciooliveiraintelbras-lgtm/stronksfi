@@ -247,6 +247,9 @@ header{justify-content:flex-end}
 }
 
 /* letreiro de músicas novas */
+.new-b{display:inline-block;margin-right:6px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:#FFD36B;color:#7A2A04;vertical-align:2px}
+.row.flash{animation:flash 1.6s ease 2}
+@keyframes flash{50%{background:rgba(255,211,107,.35)}}
 .news{position:relative;display:flex;align-items:center;margin:10px auto 8px;width:100%;max-width:620px;border-radius:999px;
   background:linear-gradient(90deg,#FFF1C2,#FFD36B);color:#7A2A04;box-shadow:0 10px 24px rgba(80,25,0,.3);overflow:hidden}
 .news[hidden]{display:none}
@@ -449,7 +452,7 @@ function renderList(){
   if(!tracks.length){$('list').innerHTML='<p class="empty">Nenhuma música ainda. Volte em breve.</p>';return}
   $('list').innerHTML=tracks.map((t,i)=>`<div class="row ${i===cur?'on':''}">
     <div class="thumb" data-play="${i}" style="${t.cover?`background-image:url(${t.cover})`:`background:linear-gradient(150deg,${col(t)},#000)`}"></div>
-    <div class="txt" data-play="${i}"><span class="t">${esc(t.title)}</span><span class="a">${esc(t.artist||'Artista desconhecido')}${canPublish&&!t.shared?'<span class="loc">Só neste aparelho</span>':''}</span></div>
+    <div class="txt" data-play="${i}"><span class="t">${(window.NEWIDS||[]).includes(String(t.id))?'<span class="new-b">Nova</span>':''}${esc(t.title)}</span><span class="a">${esc(t.artist||'Artista desconhecido')}${canPublish&&!t.shared?'<span class="loc">Só neste aparelho</span>':''}</span></div>
     <div class="acts" ${t.shared&&!canPublish?'hidden':''}><button class="ib" data-mv="${i}" data-d="-1" ${i===0?'disabled':''} aria-label="Subir">${I.up}</button>
       <button class="ib" data-mv="${i}" data-d="1" ${i===tracks.length-1?'disabled':''} aria-label="Descer">${I.down}</button>
       <button class="ib" data-del="${i}" aria-label="Remover ${esc(t.title)}">${I.del}</button></div></div>`).join('');
@@ -731,6 +734,7 @@ try{
 /* ---------- início ---------- */
 let v0=1;try{const s=parseFloat(localStorage.getItem('sf-vol'));if(s>=0&&s<=1)v0=s}catch(e){}
 setVol(v0);openSheet(false);buildStage();renderNow();
+window.SF={tracks:()=>tracks,load:load,openSheet:openSheet,cur:()=>cur,audio:audio,toggle:toggle,renderList:renderList};
 Promise.all([openDB(),loadShared()]).then(async([d,shared])=>{
   db=d;const recs=(await dbAll()).sort((a,b)=>(a.pos??a.added)-(b.pos??b.added));
   const byId=new Map(recs.map(r=>[r.id,r]));
@@ -850,7 +854,13 @@ $('logout').onclick=async()=>{try{await fetch('/api/auth/logout',{method:'POST'}
     try{if(localStorage.getItem('sf_news_off')===n.id)return}catch(e){}
     var run=document.getElementById('newsRun');run.textContent=n.text;
     run.style.setProperty('--dur',Math.max(10,Math.round(n.text.length/7))+'s');box.hidden=false;
-    document.getElementById('newsGo').onclick=function(){var b=document.getElementById('listBtn');if(b)b.click()};
+    window.NEWIDS=(n.ids||[]).map(String);
+    document.getElementById('newsGo').onclick=function(){
+      var S=window.SF,idx=[];if(S)S.tracks().forEach(function(t,i){if(window.NEWIDS.indexOf(String(t.id))>-1)idx.push(i)});
+      if(S&&idx.length){if(S.cur()!==idx[0])S.load(idx[0]);else if(S.audio.paused)S.toggle()}
+      if(S)S.openSheet(true);else{var b=document.getElementById('listBtn');if(b)b.click()}
+      setTimeout(function(){var rows=document.querySelectorAll('#list .row');idx.forEach(function(i,k){var r=rows[i];if(!r)return;r.classList.add('flash');if(k===0)r.scrollIntoView({block:'center',behavior:'smooth'})})},250)};
+    if(window.SF&&document.body.classList.contains('open'))window.SF.renderList();
     document.getElementById('newsX').onclick=function(){box.hidden=true;try{localStorage.setItem('sf_news_off',n.id)}catch(e){}};
   }).catch(function(){});
 })();

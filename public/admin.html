@@ -268,8 +268,8 @@ $('buyers').onclick=async e=>{const b=e.target.closest('[data-act]');if(!b)retur
 $('addForm').onsubmit=async e=>{e.preventDefault();$('addMsg').textContent='';
   try{await api('/api/admin/buyers',{method:'POST',body:JSON.stringify({email:$('addEmail').value,action:'add'})});$('addMsg').textContent='Acesso liberado.';$('addEmail').value='';loadBuyers()}catch(err){$('addMsg').textContent=err.message}};
 $('csvFile').onchange=async e=>{const f=e.target.files[0];if(f)$('csv').value=await f.text()};
-let ntRecent=[];
-async function loadNotice(){try{const r=await api('/api/admin/notice');ntRecent=r.recent||[];
+let ntRecent=[],ntIds=[];
+async function loadNotice(){try{const r=await api('/api/admin/notice');ntRecent=r.recent||[];ntIds=r.recentIds||[];
   if(r.current){const d=new Date(r.current.expires_at);$('ntStatus').innerHTML=`<b>No ar</b> até ${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}: “${esc(r.current.text)}”`;$('ntOff').hidden=false}
   else{$('ntStatus').textContent=ntRecent.length?`Nenhum aviso no ar. ${ntRecent.length} música(s) nova(s) desde o último aviso.`:'Nenhum aviso no ar.';$('ntOff').hidden=true}
   if(!$('ntText').value&&!r.current&&ntRecent.length)sugNotice()}catch(e){$('ntStatus').textContent=e.message}}
@@ -278,7 +278,7 @@ function sugNotice(){const n=ntRecent.length;if(!n){$('ntText').value='🎵 Tem 
   $('ntText').value=n===1?`🎵 Música nova na playlist: ${lista}! Toque aqui para ouvir.`:`🎵 Chegaram ${n} músicas novas: ${lista}${n>4?' e mais':''}! Toque aqui para ouvir.`}
 $('ntSug').onclick=sugNotice;
 $('ntPub').onclick=async()=>{const text=$('ntText').value.trim();if(!text){$('ntStatus').textContent='Escreva o texto do aviso.';return}
-  $('ntPub').disabled=true;try{await api('/api/admin/notice',{method:'POST',body:JSON.stringify({text,days:7})});$('ntText').value='';await loadNotice()}catch(e){$('ntStatus').textContent=e.message}finally{$('ntPub').disabled=false}};
+  $('ntPub').disabled=true;try{await api('/api/admin/notice',{method:'POST',body:JSON.stringify({text,days:7,ids:ntIds})});$('ntText').value='';await loadNotice()}catch(e){$('ntStatus').textContent=e.message}finally{$('ntPub').disabled=false}};
 $('ntOff').onclick=async()=>{if(!confirm('Tirar o aviso do ar agora?'))return;try{await api('/api/admin/notice',{method:'DELETE'});await loadNotice()}catch(e){alert(e.message)}};
 let pvTracks=[];
 async function loadPv(){try{pvTracks=(await api('/api/admin/tracks')).tracks;renderPv()}catch(e){$('pvMsg').textContent=e.message}}
