@@ -856,7 +856,7 @@ $('logout').onclick=async()=>{try{await fetch('/api/auth/logout',{method:'POST'}
     run.style.setProperty('--dur',Math.max(10,Math.round(n.text.length/7))+'s');box.hidden=false;
     window.NEWIDS=(n.ids||[]).map(String);
     document.getElementById('newsGo').onclick=function(){
-      var S=window.SF,idx=[];if(S)S.tracks().forEach(function(t,i){if(window.NEWIDS.indexOf(String(t.id))>-1)idx.push(i)});
+      var S=window.SF,idx=[];if(S){var T=S.tracks();window.NEWIDS.forEach(function(id){for(var i=0;i<T.length;i++)if(String(T[i].id)===id){idx.push(i);break}})}
       if(S&&idx.length){if(S.cur()!==idx[0])S.load(idx[0]);else if(S.audio.paused)S.toggle()}
       if(S)S.openSheet(true);else{var b=document.getElementById('listBtn');if(b)b.click()}
       setTimeout(function(){var rows=document.querySelectorAll('#list .row');idx.forEach(function(i,k){var r=rows[i];if(!r)return;r.classList.add('flash');if(k===0)r.scrollIntoView({block:'center',behavior:'smooth'})})},250)};
