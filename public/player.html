@@ -245,6 +245,19 @@ header{justify-content:flex-end}
   .shop-grid .sg-go{display:none}
   .sg-txt{padding:8px 9px 10px;gap:4px}
 }
+
+/* letreiro de músicas novas */
+.news{position:relative;display:flex;align-items:center;margin:10px auto 8px;width:100%;max-width:620px;border-radius:999px;
+  background:linear-gradient(90deg,#FFF1C2,#FFD36B);color:#7A2A04;box-shadow:0 10px 24px rgba(80,25,0,.3);overflow:hidden}
+.news[hidden]{display:none}
+.news-go{flex:1;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 6px 0 8px;color:inherit;text-align:left}
+.news-tag{flex:none;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:6px 10px;border-radius:999px;background:#E04E00;color:#fff;animation:blink 2s ease-in-out infinite}
+@keyframes blink{50%{opacity:.75}}
+.news-win{flex:1;overflow:hidden;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 94%,transparent)}
+.news-run{display:inline-block;padding-left:100%;font-size:14px;font-weight:700;animation:marq var(--dur,16s) linear infinite}
+@keyframes marq{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+.news-x{flex:none;width:40px;height:40px;border-radius:50%;font-size:20px;color:#7A2A04}
+@media (prefers-reduced-motion:reduce){.news-run{animation:none;padding-left:0}.news-win{white-space:normal}}
 </style>
 </head>
 <body>
@@ -259,6 +272,13 @@ header{justify-content:flex-end}
     <input id="files" type="file" hidden>
     </div>
   </header>
+  <div class="news" id="news" hidden>
+    <button type="button" class="news-go" id="newsGo" aria-label="Ver a playlist">
+      <span class="news-tag">Novidade</span>
+      <span class="news-win"><span class="news-run" id="newsRun"></span></span>
+    </button>
+    <button type="button" class="news-x" id="newsX" aria-label="Fechar aviso">×</button>
+  </div>
   <div class="brand">
     <div class="logo"><img src="/media/logo-icon.png" alt="" width="40" height="40"><div class="word">Stronks<b>Fi</b></div></div>
     <div class="count" id="count">0 músicas</div>
@@ -820,6 +840,19 @@ $('logout').onclick=async()=>{try{await fetch('/api/auth/logout',{method:'POST'}
   fetch('/api/promos').then(function(r){return r.ok?r.json():{promos:[]}}).then(function(j){
     list=(j.promos||[]).map(function(p){p.cat=p.cat||'Outros';return p});if(!list.length)return;
     render();shop.hidden=false;document.body.classList.add('has-shop')}).catch(function(){});
+})();
+</script>
+<script>
+(function(){
+  var box=document.getElementById('news');if(!box)return;
+  fetch('/api/notice').then(function(r){return r.ok?r.json():{}}).then(function(j){
+    var n=j&&j.notice;if(!n)return;
+    try{if(localStorage.getItem('sf_news_off')===n.id)return}catch(e){}
+    var run=document.getElementById('newsRun');run.textContent=n.text;
+    run.style.setProperty('--dur',Math.max(10,Math.round(n.text.length/7))+'s');box.hidden=false;
+    document.getElementById('newsGo').onclick=function(){var b=document.getElementById('listBtn');if(b)b.click()};
+    document.getElementById('newsX').onclick=function(){box.hidden=true;try{localStorage.setItem('sf_news_off',n.id)}catch(e){}};
+  }).catch(function(){});
 })();
 </script>
 </body>

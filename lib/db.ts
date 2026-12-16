@@ -47,6 +47,12 @@ export function ensureSchema(): Promise<void> {
         cover_key text NOT NULL DEFAULT ''
       )`;
       await sql`ALTER TABLE tracks ADD COLUMN IF NOT EXISTS preview boolean NOT NULL DEFAULT false`;
+      await sql`CREATE TABLE IF NOT EXISTS notices (
+        id bigserial PRIMARY KEY,
+        text text NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        expires_at timestamptz NOT NULL
+      )`;
       await sql`CREATE TABLE IF NOT EXISTS promos (
         id text PRIMARY KEY,
         title text NOT NULL,
