@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sql, ensureSchema } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
+import { matchNoticeTracks } from "@/lib/notice";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,7 +27,10 @@ export async function POST(req: NextRequest) {
   if (!text) return NextResponse.json({ error: "Escreva o texto do aviso." }, { status: 400 });
   const days = Math.min(30, Math.max(1, Math.round(Number(b.days) || 7)));
   await sql`UPDATE notices SET expires_at = now() WHERE expires_at > now()`;
-  const ids = Array.isArray(b.ids) ? b.ids.map((x: unknown) => String(x).slice(0, 80)).slice(0, 50) : [];
+  let ids: string[] = Array.isArray(b.ids) ? b.ids.map((x: unknown) => String(x).slice(0, 80)).slice(0, 50) : [];
+  // texto que cita músicas pelo nome manda mais do que a lista automática
+  const byName = await matchNoticeTracks(text, Date.now());
+  if (byName.length && byName.length < 10) ids = byName; else if (!ids.length) ids = byName;
   const row = (await sql`INSERT INTO notices (text, expires_at, track_ids) VALUES (${text}, now() + ${days} * interval '1 day', ${ids}::text[]) RETURNING id, expires_at`)[0];
   return NextResponse.json({ ok: true, id: String(row.id), expires_at: row.expires_at });
 }
