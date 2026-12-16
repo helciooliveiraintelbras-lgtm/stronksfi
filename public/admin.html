@@ -203,7 +203,11 @@ td button{min-height:36px;padding:0 12px;font-size:13px}
         <h2>Aviso de músicas novas</h2>
         <p class="m">Aparece como letreiro no topo do player por 7 dias e depois some sozinho, até você publicar o próximo. Tocar no letreiro abre a playlist.</p>
         <p class="m" id="ntStatus" role="status"></p>
+        <label class="m" for="ntText">Texto do letreiro</label>
         <textarea id="ntText" rows="3" maxlength="300" placeholder="Ex.: 🎵 Chegaram 3 músicas novas: Estrada ao entardecer, Fita no painel e Saudade no rádio!"></textarea>
+        <p class="m" style="margin-top:6px"><b>Botão "Ouvir"</b>: marque a música (ou as músicas) que o botão do letreiro vai tocar.</p>
+        <input id="ntSearch" placeholder="Buscar música pelo nome">
+        <ul class="songs" id="ntList" style="max-height:260px;overflow:auto"></ul>
         <div class="row"><button class="pri" id="ntPub">Publicar aviso (7 dias)</button><button id="ntSug">Sugerir texto com as músicas novas</button><button class="danger" id="ntOff" hidden>Tirar do ar</button></div>
       </section>
       <section>
@@ -268,8 +272,8 @@ $('buyers').onclick=async e=>{const b=e.target.closest('[data-act]');if(!b)retur
 $('addForm').onsubmit=async e=>{e.preventDefault();$('addMsg').textContent='';
   try{await api('/api/admin/buyers',{method:'POST',body:JSON.stringify({email:$('addEmail').value,action:'add'})});$('addMsg').textContent='Acesso liberado.';$('addEmail').value='';loadBuyers()}catch(err){$('addMsg').textContent=err.message}};
 $('csvFile').onchange=async e=>{const f=e.target.files[0];if(f)$('csv').value=await f.text()};
-let ntRecent=[],ntIds=[];
-async function loadNotice(){try{const r=await api('/api/admin/notice');ntRecent=r.recent||[];ntIds=r.recentIds||[];
+let ntRecent=[],ntIds=[],ntSel=new Set();
+async function loadNotice(){try{const r=await api('/api/admin/notice');ntRecent=r.recent||[];ntIds=r.recentIds||[];if(!ntSel.size)ntIds.forEach(id=>ntSel.add(id));setTimeout(renderNt,300);
   if(r.current){const d=new Date(r.current.expires_at);$('ntStatus').innerHTML=`<b>No ar</b> até ${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}: “${esc(r.current.text)}”`;$('ntOff').hidden=false}
   else{$('ntStatus').textContent=ntRecent.length?`Nenhum aviso no ar. ${ntRecent.length} música(s) nova(s) desde o último aviso.`:'Nenhum aviso no ar.';$('ntOff').hidden=true}
   if(!$('ntText').value&&!r.current&&ntRecent.length)sugNotice()}catch(e){$('ntStatus').textContent=e.message}}
@@ -277,8 +281,16 @@ function sugNotice(){const n=ntRecent.length;if(!n){$('ntText').value='🎵 Tem 
   const names=ntRecent.slice(0,4);const lista=names.length>1?names.slice(0,-1).join(', ')+' e '+names[names.length-1]:names[0];
   $('ntText').value=n===1?`🎵 Música nova na playlist: ${lista}! Toque aqui para ouvir.`:`🎵 Chegaram ${n} músicas novas: ${lista}${n>4?' e mais':''}! Toque aqui para ouvir.`}
 $('ntSug').onclick=sugNotice;
+function renderNt(){const q=($('ntSearch').value||'').toLowerCase().trim();const all=(typeof songs!=='undefined'&&songs)||[];
+  const list=all.filter(t=>ntSel.has(t.id)||(q?t.title.toLowerCase().includes(q):ntIds.includes(t.id))).slice(0,q?80:30);
+  $('ntList').innerHTML=list.length?list.map(t=>`<li class="song"><label style="display:flex;align-items:center;gap:12px;width:100%;cursor:pointer;min-height:44px">
+    <input type="checkbox" data-nt="${esc(t.id)}" ${ntSel.has(t.id)?'checked':''} style="width:22px;height:22px"><span class="info"><span class="tt">${esc(t.title)}</span><span class="ar">${esc(t.artist||'')}</span></span></label></li>`).join('')
+    :'<li class="m">'+(q?'Nenhuma música com esse nome.':'Busque a música nova pelo nome.')+'</li>'}
+$('ntSearch').oninput=renderNt;
+$('ntList').onchange=e=>{const c=e.target.closest('[data-nt]');if(!c)return;c.checked?ntSel.add(c.dataset.nt):ntSel.delete(c.dataset.nt)};
 $('ntPub').onclick=async()=>{const text=$('ntText').value.trim();if(!text){$('ntStatus').textContent='Escreva o texto do aviso.';return}
-  $('ntPub').disabled=true;try{await api('/api/admin/notice',{method:'POST',body:JSON.stringify({text,days:7,ids:ntIds})});$('ntText').value='';await loadNotice()}catch(e){$('ntStatus').textContent=e.message}finally{$('ntPub').disabled=false}};
+  $('ntPub').disabled=true;try{if(!ntSel.size&&!confirm('Nenhuma música marcada para o botão Ouvir. Publicar mesmo assim?'))return;
+  await api('/api/admin/notice',{method:'POST',body:JSON.stringify({text,days:7,ids:[...ntSel]})});$('ntText').value='';ntSel.clear();await loadNotice()}catch(e){$('ntStatus').textContent=e.message}finally{$('ntPub').disabled=false}};
 $('ntOff').onclick=async()=>{if(!confirm('Tirar o aviso do ar agora?'))return;try{await api('/api/admin/notice',{method:'DELETE'});await loadNotice()}catch(e){alert(e.message)}};
 let pvTracks=[];
 async function loadPv(){try{pvTracks=(await api('/api/admin/tracks')).tracks;renderPv()}catch(e){$('pvMsg').textContent=e.message}}
@@ -367,7 +379,7 @@ $('importBtn').onclick=async()=>{$('importMsg').textContent='Importando…';
 
 /* ---------- músicas ---------- */
 let songs=[];const sel=new Set();let playing=null;const au=()=>$('prevAudio');
-async function loadSongs(){loadNotice();const j=await api('/api/admin/tracks');songs=j.tracks;for(const id of [...sel])if(!songs.some(t=>t.id===id))sel.delete(id);renderSongs()}
+async function loadSongs(){loadNotice();const j=await api('/api/admin/tracks');songs=j.tracks;for(const id of [...sel])if(!songs.some(t=>t.id===id))sel.delete(id);renderSongs();try{renderNt()}catch(e){}}
 const saveOrder=()=>api('/api/admin/tracks',{method:'PATCH',body:JSON.stringify({order:songs.map(s=>s.id)})});
 function renderSongs(){
   $('songsTitle').textContent=`Músicas (${songs.length})`;

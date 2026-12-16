@@ -28,9 +28,8 @@ export async function POST(req: NextRequest) {
   const days = Math.min(30, Math.max(1, Math.round(Number(b.days) || 7)));
   await sql`UPDATE notices SET expires_at = now() WHERE expires_at > now()`;
   let ids: string[] = Array.isArray(b.ids) ? b.ids.map((x: unknown) => String(x).slice(0, 80)).slice(0, 50) : [];
-  // texto que cita músicas pelo nome manda mais do que a lista automática
-  const byName = await matchNoticeTracks(text, Date.now());
-  if (byName.length && byName.length < 10) ids = byName; else if (!ids.length) ids = byName;
+  // as músicas escolhidas no admin mandam; sem escolha, tenta pelo nome citado no texto
+  if (!ids.length) ids = await matchNoticeTracks(text, Date.now());
   const row = (await sql`INSERT INTO notices (text, expires_at, track_ids) VALUES (${text}, now() + ${days} * interval '1 day', ${ids}::text[]) RETURNING id, expires_at`)[0];
   return NextResponse.json({ ok: true, id: String(row.id), expires_at: row.expires_at });
 }
