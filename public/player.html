@@ -455,7 +455,7 @@ function renderList(){
   if(!tracks.length){$('list').innerHTML='<p class="empty">Nenhuma música ainda. Volte em breve.</p>';return}
   $('list').innerHTML=tracks.map((t,i)=>`<div class="row ${i===cur?'on':''}">
     <div class="thumb" data-play="${i}" style="${t.cover?`background-image:url(${t.cover})`:`background:linear-gradient(150deg,${col(t)},#000)`}"></div>
-    <div class="txt" data-play="${i}"><span class="t">${(window.NEWIDS||[]).includes(String(t.id))?'<span class="new-b">Nova</span>':''}${esc(t.title)}</span><span class="a">${esc(t.artist||'Artista desconhecido')}${canPublish&&!t.shared?'<span class="loc">Só neste aparelho</span>':''}</span></div>
+    <div class="txt" data-play="${i}"><span class="t">${(window.isNewTrack&&window.isNewTrack(t))?'<span class="new-b">Nova</span>':''}${esc(t.title)}</span><span class="a">${esc(t.artist||'Artista desconhecido')}${canPublish&&!t.shared?'<span class="loc">Só neste aparelho</span>':''}</span></div>
     <div class="acts" ${t.shared&&!canPublish?'hidden':''}><button class="ib" data-mv="${i}" data-d="-1" ${i===0?'disabled':''} aria-label="Subir">${I.up}</button>
       <button class="ib" data-mv="${i}" data-d="1" ${i===tracks.length-1?'disabled':''} aria-label="Descer">${I.down}</button>
       <button class="ib" data-del="${i}" aria-label="Remover ${esc(t.title)}">${I.del}</button></div></div>`).join('');
@@ -850,6 +850,10 @@ $('logout').onclick=async()=>{try{await fetch('/api/auth/logout',{method:'POST'}
 })();
 </script>
 <script>
+// selo NOVA: músicas enviadas nos últimos 7 dias (depois ficam só na lista, sem selo)
+window.isNewTrack=function(t){return Number(t&&t.added)>Date.now()-7*864e5};
+</script>
+<script>
 (function(){
   var box=document.getElementById('news');if(!box)return;
   fetch('/api/notice').then(function(r){return r.ok?r.json():{}}).then(function(j){
@@ -857,9 +861,13 @@ $('logout').onclick=async()=>{try{await fetch('/api/auth/logout',{method:'POST'}
     try{if(localStorage.getItem('sf_news_off')===n.id)return}catch(e){}
     var run=document.getElementById('newsRun');run.textContent=n.text;
     run.style.setProperty('--dur',Math.max(10,Math.round(n.text.length/7))+'s');box.hidden=false;
-    window.NEWIDS=(n.ids||[]).map(String);if(window.NEWIDS.length)document.getElementById('newsGo').hidden=false;
+    window.NEWIDS=(n.ids||[]).map(String);document.getElementById('newsGo').hidden=false;
     document.getElementById('newsGo').onclick=function(){
-      var S=window.SF,idx=[];if(S){var T=S.tracks();window.NEWIDS.forEach(function(id){for(var i=0;i<T.length;i++)if(String(T[i].id)===id){idx.push(i);break}})}
+      var S=window.SF,idx=[];
+      if(S){var T=S.tracks(),cut=Date.now()-7*864e5;
+        // músicas que você enviou nos últimos 7 dias, da mais recente para a mais antiga
+        T.forEach(function(t,i){if(Number(t.added)>cut)idx.push(i)});idx.sort(function(a,b){return Number(T[b].added)-Number(T[a].added)});
+        if(!idx.length)window.NEWIDS.forEach(function(id){for(var i=0;i<T.length;i++)if(String(T[i].id)===id){idx.push(i);break}})}
       if(S&&idx.length){if(S.cur()!==idx[0])S.load(idx[0]);else if(S.audio.paused)S.toggle()}
       if(S)S.openSheet(true);else{var b=document.getElementById('listBtn');if(b)b.click()}
       setTimeout(function(){var rows=document.querySelectorAll('#list .row');idx.forEach(function(i,k){var r=rows[i];if(!r)return;r.classList.add('flash');if(k===0)r.scrollIntoView({block:'center',behavior:'smooth'})})},250)};
