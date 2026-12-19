@@ -78,7 +78,7 @@ td button{min-height:36px;padding:0 12px;font-size:13px}
         <button class="tab" role="tab" aria-selected="false" data-tab="songs">Músicas</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="promos">Indicações</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="preview">Prévia</button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="reqs">Pedidos <span id="rqCount"></span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="reqs">Arquivos</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="stats">Acessos</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="quit">Desistentes</button>
         <button class="tab" id="out">Sair</button>
@@ -120,10 +120,14 @@ td button{min-height:36px;padding:0 12px;font-size:13px}
 
     <div id="tab-reqs" hidden style="display:flex;flex-direction:column;gap:18px">
       <section>
-        <h2>Pedidos de arquivo</h2>
-        <p class="m">Os compradores pedem o arquivo de uma música pelo player. Você decide: envia um arquivo do seu aparelho ou recusa. Nada sai da biblioteca do player sozinho. O que você enviar é de sua responsabilidade.</p>
-        <p class="m" id="rqMsgA" role="status"></p>
-        <ul class="songs" id="rqListA"></ul>
+        <h2>Arquivos para baixar</h2>
+        <p class="m">Os arquivos que você enviar aqui aparecem para todos os compradores no botão 📥 Arquivos do player, com o botão Baixar. Eles não têm ligação com a playlist: só aparece o que você enviar. O conteúdo enviado é de sua responsabilidade.</p>
+        <input type="file" id="dlFiles" multiple accept="audio/*,video/mp4,application/pdf,.zip">
+        <div class="row"><button class="pri" id="dlUp">Enviar</button><span class="msg" id="dlMsg" role="status"></span></div>
+      </section>
+      <section>
+        <h2>Disponíveis <span id="dlCount"></span></h2>
+        <ul class="songs" id="dlList"></ul>
       </section>
     </div>
 
@@ -280,28 +284,23 @@ $('buyers').onclick=async e=>{const b=e.target.closest('[data-act]');if(!b)retur
 $('addForm').onsubmit=async e=>{e.preventDefault();$('addMsg').textContent='';
   try{await api('/api/admin/buyers',{method:'POST',body:JSON.stringify({email:$('addEmail').value,action:'add'})});$('addMsg').textContent='Acesso liberado.';$('addEmail').value='';loadBuyers()}catch(err){$('addMsg').textContent=err.message}};
 $('csvFile').onchange=async e=>{const f=e.target.files[0];if(f)$('csv').value=await f.text()};
-let reqs=[];
-async function loadReqs(){try{reqs=(await api('/api/admin/requests')).requests;renderReqs()}catch(e){$('rqMsgA').textContent=e.message}}
-function renderReqs(){const pend=reqs.filter(r=>r.status==='pending').length;$('rqCount').textContent=pend?`(${pend})`:'';
-  $('rqListA').innerHTML=reqs.length?reqs.map((r,i)=>{const d=new Date(r.created_at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-    const st=r.status==='sent'?`<span class="badge active">Enviado: ${esc(r.file_name)}</span>`:r.status==='declined'?'<span class="badge revoked">Recusado</span>':'<span class="badge">Aguardando</span>';
-    return `<li class="song" style="flex-wrap:wrap"><div class="info" style="flex:1 1 240px"><span class="tt">${esc(r.track_title||'(sem música)')}</span>
-      <span class="ar">${esc(r.email)} · ${d} ${st}</span>${r.note?`<span class="ar">Recado: ${esc(r.note)}</span>`:''}${r.reply?`<span class="ar">Sua resposta: ${esc(r.reply)}</span>`:''}
-      <div class="acts" style="flex-wrap:wrap;gap:8px;margin-top:8px">
-        <input type="file" accept="audio/*" data-rf="${i}" style="max-width:100%">
-        <input placeholder="Resposta (opcional)" data-rr="${i}" maxlength="300" style="flex:1 1 180px">
-        <button class="pri" data-rs="${i}">${r.status==='sent'?'Trocar arquivo':'Enviar arquivo'}</button>
-        ${r.status==='pending'?`<button data-rd="${i}">Recusar</button>`:''}<button class="danger" data-rx="${i}">Apagar</button></div></div></li>`}).join(''):'<li class="m">Nenhum pedido ainda.</li>'}
-$('rqListA').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const i=+(b.dataset.rs??b.dataset.rd??b.dataset.rx);const r=reqs[i];if(!r)return;
-  const reply=(document.querySelector(`[data-rr="${i}"]`)||{}).value||'';
-  try{
-    if(b.dataset.rs!==undefined){const f=(document.querySelector(`[data-rf="${i}"]`)||{}).files?.[0];if(!f){alert('Escolha o arquivo de áudio no seu aparelho.');return}
-      const ext=(f.name.split('.').pop()||'').toLowerCase(),type=f.type&&f.type.startsWith('audio/')?f.type:AUDIO[ext];if(!type){alert('Use MP3, M4A, WAV, OGG, AAC ou FLAC.');return}
-      b.disabled=true;b.textContent='Enviando…';const key=await putFile('delivery',f,type);
-      await api('/api/admin/requests',{method:'PATCH',body:JSON.stringify({id:r.id,action:'send',fileKey:key,fileName:f.name,reply})});await loadReqs()}
-    else if(b.dataset.rd!==undefined){await api('/api/admin/requests',{method:'PATCH',body:JSON.stringify({id:r.id,action:'decline',reply})});await loadReqs()}
-    else if(b.dataset.rx!==undefined){if(!confirm('Apagar este pedido?'))return;await api('/api/admin/requests?id='+encodeURIComponent(r.id),{method:'DELETE'});await loadReqs()}
-  }catch(err){alert(err.message);b.disabled=false}};
+let dls=[];
+async function loadReqs(){try{dls=(await api('/api/downloads')).files;renderDls()}catch(e){$('dlMsg').textContent=e.message}}
+function renderDls(){$('dlCount').textContent=dls.length?`(${dls.length})`:'';
+  $('dlList').innerHTML=dls.length?dls.map((f,i)=>`<li class="song"><div class="info"><span class="tt">${esc(f.title)}</span><span class="ar">${esc(f.name)} · ${new Date(f.at).toLocaleDateString('pt-BR')}</span>
+    <div class="acts"><a href="${esc(f.url)}"><button>Testar</button></a><button data-dr="${i}">Renomear</button><button class="danger" data-dx="${i}">Excluir</button></div></div></li>`).join(''):'<li class="m">Nenhum arquivo ainda.</li>'}
+const DLT={mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',ogg:'audio/ogg',aac:'audio/aac',flac:'audio/flac',mp4:'video/mp4',pdf:'application/pdf',zip:'application/zip'};
+$('dlUp').onclick=async()=>{const fs=[...$('dlFiles').files];if(!fs.length){$('dlMsg').textContent='Escolha os arquivos primeiro.';return}
+  $('dlUp').disabled=true;let ok=0;
+  try{for(const f of fs){const ext=(f.name.split('.').pop()||'').toLowerCase(),type=DLT[ext]||f.type;if(!Object.values(DLT).includes(type)&&!/^audio\//.test(type)){$('dlMsg').textContent=`${f.name}: tipo não aceito.`;continue}
+    $('dlMsg').textContent=`Enviando ${ok+1} de ${fs.length}…`;const key=await putFile('delivery',f,type);
+    await api('/api/admin/downloads',{method:'POST',body:JSON.stringify({fileKey:key,fileName:f.name,size:f.size})});ok++}
+    $('dlMsg').textContent=`${ok} arquivo(s) disponível(is) para os compradores.`;$('dlFiles').value='';await loadReqs()}
+  catch(e){$('dlMsg').textContent=e.message}finally{$('dlUp').disabled=false}};
+$('dlList').onclick=async e=>{const b=e.target.closest('button');if(!b||(!b.dataset.dr&&!b.dataset.dx))return;const f=dls[+(b.dataset.dr??b.dataset.dx)];
+  try{if(b.dataset.dr){const t=prompt('Nome que os compradores veem',f.title);if(!t)return;await api('/api/admin/downloads',{method:'PATCH',body:JSON.stringify({id:f.id,title:t})})}
+    else{if(!confirm(`Excluir "${f.title}"? Ele some para os compradores.`))return;await api('/api/admin/downloads?id='+encodeURIComponent(f.id),{method:'DELETE'})}
+    await loadReqs()}catch(err){alert(err.message)}};
 let ntRecent=[],ntIds=[],ntSel=new Set();
 async function loadNotice(){try{const r=await api('/api/admin/notice');ntRecent=r.recent||[];ntIds=r.recentIds||[];if(!ntSel.size)ntIds.forEach(id=>ntSel.add(id));setTimeout(renderNt,300);
   if(r.current){const d=new Date(r.current.expires_at);$('ntStatus').innerHTML=`<b>No ar</b> até ${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}: “${esc(r.current.text)}”`;$('ntOff').hidden=false}

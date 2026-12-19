@@ -67,6 +67,14 @@ export function ensureSchema(): Promise<void> {
         created_at timestamptz NOT NULL DEFAULT now(),
         answered_at timestamptz
       )`;
+      await sql`CREATE TABLE IF NOT EXISTS downloads (
+        id bigserial PRIMARY KEY,
+        title text NOT NULL,
+        file_key text NOT NULL,
+        file_name text NOT NULL,
+        size bigint NOT NULL DEFAULT 0,
+        created_at timestamptz NOT NULL DEFAULT now()
+      )`;
       await sql`CREATE TABLE IF NOT EXISTS promos (
         id text PRIMARY KEY,
         title text NOT NULL,
