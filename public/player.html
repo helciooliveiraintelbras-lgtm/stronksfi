@@ -263,6 +263,23 @@ header{justify-content:flex-end}
 .news-play[hidden]{display:none}
 .news-x{flex:none;width:40px;height:40px;border-radius:50%;font-size:20px;color:#7A2A04}
 @media (prefers-reduced-motion:reduce){.news-run{animation:none;padding-left:0}.news-win{white-space:normal}}
+
+/* pedidos de arquivo */
+.rq-dot{width:9px;height:9px;border-radius:50%;background:#FFD36B;box-shadow:0 0 0 2px #E04E00;margin-left:2px}
+.rq-dot[hidden]{display:none}
+.rq-sub{margin:4px 0 12px;font-size:13px;line-height:1.5;color:rgba(255,255,255,.75)}
+.rq-l{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.7);margin:10px 0 6px}
+.rq-in{width:100%;min-height:44px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.25);color:#fff;font:inherit;font-size:15px}
+.rq-in option{background:#8A3004}
+.rq-send{display:block;width:100%;min-height:48px;margin-top:12px;border-radius:999px;background:#fff;color:#E04E00;font-weight:800;font-size:15px}
+.rq-send:disabled{opacity:.6}
+.rq-msg{min-height:18px;margin:8px 0 0;font-size:13px;color:#FFE3B0}
+.rq-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.rq-list li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.08)}
+.rq-list .rt{flex:1;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.rq-list .rt small{font-size:12px;color:rgba(255,255,255,.7)}
+.rq-st{font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.15);white-space:nowrap}
+.rq-get{flex:none;min-height:36px;padding:0 14px;border-radius:999px;background:#FFD36B;color:#7A2A04;font-weight:800;font-size:13px;text-decoration:none;display:inline-flex;align-items:center}
 </style>
 </head>
 <body>
@@ -272,6 +289,7 @@ header{justify-content:flex-end}
   <header>
     <div class="acts">
     <button class="pill pub" id="pub" hidden></button>
+    <button class="pill" id="rqB" aria-label="Pedir arquivo de música">📥 Pedidos<span class="rq-dot" id="rqDot" hidden></span></button>
     <button class="pill" id="instB" aria-label="Instalar na tela inicial">📲 Instalar</button>
     <button class="pill" id="logout" aria-label="Sair da conta">Sair</button>
     <input id="files" type="file" hidden>
@@ -310,6 +328,19 @@ header{justify-content:flex-end}
 <div class="pr-sheet" id="prSheet" hidden role="dialog" aria-modal="true" aria-labelledby="prH">
   <div class="pr-sh-h"><h2 id="prH">Todas as indicações</h2><button class="ib" id="prClose" aria-label="Fechar">×</button></div>
   <div id="prAllList"></div>
+</div>
+<div class="pr-scrim" id="rqScrim" hidden></div>
+<div class="pr-sheet" id="rqSheet" hidden role="dialog" aria-modal="true" aria-labelledby="rqH">
+  <div class="pr-sh-h"><h2 id="rqH">Pedir arquivo</h2><button class="ib" id="rqClose" aria-label="Fechar">×</button></div>
+  <p class="rq-sub">Peça o arquivo de uma música. O pedido vai para o administrador, que decide se envia. Quando chegar, o botão Baixar aparece aqui.</p>
+  <label class="rq-l" for="rqTrack">Música</label>
+  <select id="rqTrack" class="rq-in"></select>
+  <label class="rq-l" for="rqNote">Recado (opcional)</label>
+  <textarea id="rqNote" class="rq-in" rows="2" maxlength="500" placeholder="Ex.: preciso só do trecho do refrão"></textarea>
+  <button type="button" class="rq-send" id="rqSend">Enviar pedido</button>
+  <p class="rq-msg" id="rqMsg" role="status"></p>
+  <h3 class="pr-cat">Meus pedidos</h3>
+  <ul class="rq-list" id="rqList"></ul>
 </div>
 <div class="bar">
   <div class="bar-in">
@@ -874,6 +905,35 @@ window.isNewTrack=function(t){return Number(t&&t.added)>Date.now()-7*864e5};
     if(window.SF&&document.body.classList.contains('open'))window.SF.renderList();
     document.getElementById('newsX').onclick=function(){box.hidden=true;try{localStorage.setItem('sf_news_off',n.id)}catch(e){}};
   }).catch(function(){});
+})();
+</script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)},sh=$('rqSheet'),sc=$('rqScrim');if(!sh)return;
+  var esc=function(t){return String(t||'').replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})};
+  var seenKey='sf_rq_seen';
+  function load(){return fetch('/api/requests').then(function(r){return r.ok?r.json():{requests:[]}}).then(function(j){var L=j.requests||[];
+    var ready=L.filter(function(x){return x.status==='sent'}).map(function(x){return x.id}),seen=[];try{seen=JSON.parse(localStorage.getItem(seenKey)||'[]')}catch(e){}
+    $('rqDot').hidden=!ready.some(function(id){return seen.indexOf(id)<0});
+    $('rqList').innerHTML=L.length?L.map(function(x){var st=x.status==='sent'?'Pronto':x.status==='declined'?'Não disponível':'Aguardando';
+      return '<li><span class="rt">'+esc(x.track_title||x.note)+(x.reply?'<small>'+esc(x.reply)+'</small>':'')+'</span>'+
+        (x.status==='sent'?'<a class="rq-get" href="'+esc(x.file)+'" download>Baixar</a>':'<span class="rq-st">'+st+'</span>')+'</li>'}).join(''):'<li><span class="rt"><small>Nenhum pedido ainda.</small></span></li>';
+    return ready})}
+  function open(){var S=window.SF,T=S?S.tracks():[],c=S?S.cur():-1;
+    $('rqTrack').innerHTML=T.map(function(t,i){return '<option value="'+i+'"'+(i===c?' selected':'')+'>'+esc(t.title)+'</option>'}).join('')||'<option value="">Nenhuma música</option>';
+    $('rqMsg').textContent='';sh.hidden=sc.hidden=false;
+    load().then(function(ready){try{localStorage.setItem(seenKey,JSON.stringify(ready))}catch(e){}$('rqDot').hidden=true})}
+  function close(){sh.hidden=sc.hidden=true}
+  $('rqB').onclick=open;$('rqClose').onclick=close;sc.onclick=close;
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!sh.hidden)close()});
+  $('rqSend').onclick=function(){var S=window.SF,T=S?S.tracks():[],t=T[+$('rqTrack').value];
+    if(!t){$('rqMsg').textContent='Escolha uma música.';return}
+    $('rqSend').disabled=true;$('rqMsg').textContent='Enviando…';
+    fetch('/api/requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({trackId:t.id,trackTitle:t.title,note:$('rqNote').value})})
+      .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Não deu para enviar.');return j})})
+      .then(function(){$('rqNote').value='';$('rqMsg').textContent='Pedido enviado! A resposta aparece aqui.';return load()})
+      .catch(function(e){$('rqMsg').textContent=e.message}).then(function(){$('rqSend').disabled=false})};
+  load().catch(function(){});
 })();
 </script>
 </body>

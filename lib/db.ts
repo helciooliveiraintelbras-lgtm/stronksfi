@@ -54,6 +54,19 @@ export function ensureSchema(): Promise<void> {
         expires_at timestamptz NOT NULL
       )`;
       await sql`ALTER TABLE notices ADD COLUMN IF NOT EXISTS track_ids text[] NOT NULL DEFAULT '{}'`;
+      await sql`CREATE TABLE IF NOT EXISTS file_requests (
+        id bigserial PRIMARY KEY,
+        email text NOT NULL,
+        track_id text NOT NULL DEFAULT '',
+        track_title text NOT NULL DEFAULT '',
+        note text NOT NULL DEFAULT '',
+        status text NOT NULL DEFAULT 'pending',
+        file_key text NOT NULL DEFAULT '',
+        file_name text NOT NULL DEFAULT '',
+        reply text NOT NULL DEFAULT '',
+        created_at timestamptz NOT NULL DEFAULT now(),
+        answered_at timestamptz
+      )`;
       await sql`CREATE TABLE IF NOT EXISTS promos (
         id text PRIMARY KEY,
         title text NOT NULL,

@@ -30,3 +30,10 @@ export const removeObject = (key: string) => s3().send(new DeleteObjectCommand({
 /** Grava um arquivo pequeno direto do servidor (ex.: foto de um anúncio). */
 export const putObject = (key: string, body: Uint8Array, contentType: string) =>
   s3().send(new PutObjectCommand({ Bucket: Bucket(), Key: key, Body: body, ContentType: contentType }));
+
+/** Link temporário (1 h) que baixa o arquivo com o nome dado, em vez de tocar no navegador. */
+export const signedDownload = (key: string, filename: string) =>
+  getSignedUrl(s3(), new GetObjectCommand({
+    Bucket: Bucket(), Key: key,
+    ResponseContentDisposition: `attachment; filename="${filename.replace(/[^\w.\- ]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+  }), { expiresIn: 3600 });
